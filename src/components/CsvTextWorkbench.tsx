@@ -1,0 +1,49 @@
+import React, { useState, type ReactNode } from 'react';
+import ToolPageFrame, { LocalProcessingNote } from './ToolPageFrame';
+import SiteLayout from './SiteLayout';
+
+type Props = {
+  title: string;
+  description: string;
+  instructions: string[];
+  relatedHref: string;
+  relatedTitle: string;
+  process: (input: string) => string;
+  outputName: string;
+  controls?: ReactNode;
+};
+const MAX_CSV_TEXT_CHARACTERS = 250_000;
+
+export default function CsvTextWorkbench({ title, description, instructions, relatedHref, relatedTitle, process, outputName, controls }: Props) {
+  const [input, setInput] = useState('');
+  const [output, setOutput] = useState('');
+  const [error, setError] = useState('');
+  const [status, setStatus] = useState('');
+  const run = () => {
+    setStatus(''); setError(''); setOutput('');
+    if (!input.trim()) { setError('Add input data first.'); return; }
+    if (input.length > MAX_CSV_TEXT_CHARACTERS) { setError('This text conversion is limited to 250,000 characters to keep processing responsive.'); return; }
+    try { setOutput(process(input)); setStatus('Conversion complete. Review the result before using it.'); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'The input could not be processed.'); }
+  };
+  const download = () => {
+    const blob = new Blob([output], { type: outputName.endsWith('.json') ? 'application/json;charset=utf-8' : 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a'); anchor.href = url; anchor.download = outputName; document.body.appendChild(anchor); anchor.click(); anchor.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  return <SiteLayout footerNote="CSV and JSON data are processed in this browser tab.">
+    <ToolPageFrame title={title} category="Excel & data" icon="⇄" description={description} instructions={instructions} relatedHref={relatedHref} relatedTitle={relatedTitle} faqs={[{ question: 'Are my data sent to a server?', answer: 'This tool processes the entered text in this browser tab. Hosting and browser network behavior have not been independently verified.' }, { question: 'Does conversion modify my original?', answer: 'Your input remains in the text field. Review the generated output before downloading or using it.' }]}>
+      <LocalProcessingNote>Processing runs in this browser tab; no data history is saved.</LocalProcessingNote>
+      <section className="tool-interface space-y-4" aria-label={`${title} interface`}>
+        {controls}
+        <label htmlFor="data-input" className="block text-sm font-semibold">Input data</label>
+        <textarea id="data-input" aria-describedby="data-input-limit" className="min-h-52 w-full rounded-lg border border-slate-300 p-3 font-mono text-sm" value={input} onChange={(event) => { const next = event.target.value; setOutput(''); setStatus(''); if (next.length > MAX_CSV_TEXT_CHARACTERS) { setError('This text conversion is limited to 250,000 characters to keep processing responsive.'); return; } setInput(next); setError(''); }} placeholder="Paste CSV or JSON here" />
+        <p id="data-input-limit" className="text-xs text-slate-600">Maximum input: 250,000 characters. For larger CSV cleaning jobs, use the CSV Cleaner.</p>
+        <div className="flex flex-wrap gap-3"><button type="button" onClick={run} className="button-primary">{title}</button><button type="button" onClick={() => { setInput(''); setOutput(''); setError(''); setStatus(''); }} className="search-clear">Clear</button></div>
+        {error && <p role="alert" className="rounded-lg bg-rose-50 p-3 text-rose-800">{error}</p>}
+        {status && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-emerald-800">{status}</p>}
+        {output && <><label htmlFor="data-output" className="block text-sm font-semibold">Output</label><textarea id="data-output" className="min-h-52 w-full rounded-lg border border-slate-300 bg-slate-50 p-3 font-mono text-sm" readOnly value={output} /><button type="button" onClick={download} className="button-primary">Download {outputName}</button></>}
+      </section>
+    </ToolPageFrame>
+  </SiteLayout>;
+}

@@ -1,80 +1,158 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Head from 'next/head';
-import Link from 'next/link';
+import { calculateTextMetrics, type TextMetrics } from '../../lib/text-metrics';
+import SiteLayout from '../../components/SiteLayout';
+import ToolPageFrame, { LocalProcessingNote } from '../../components/ToolPageFrame';
+
+const EMPTY_METRICS: TextMetrics = {
+  words: 0,
+  characters: 0,
+  charactersNoSpaces: 0,
+  lines: 0,
+  paragraphs: 0,
+  sentences: 0,
+  readingTime: 0,
+};
+// This fallback bound protects the UI only when workers are unavailable; it never limits accepted text.
+const MAIN_THREAD_FALLBACK_LIMIT = 100_000;
 
 export default function WordCounterTool() {
   const [text, setText] = useState('');
+  const [metrics, setMetrics] = useState<TextMetrics>(EMPTY_METRICS);
+  const [metricsStatus, setMetricsStatus] = useState('');
+  const [copyStatus, setCopyStatus] = useState('');
+  const workerRef = useRef<Worker | null>(null);
+  const requestIdRef = useRef(0);
+  const textRef = useRef(text);
 
-  // Calculations
-  const characters = text.length;
-  const charactersNoSpaces = text.replace(/\s/g, '').length;
-  const words = text.trim() === '' ? 0 : text.trim().split(/\s+/).length;
-  const sentences = text.trim() === '' ? 0 : text.split(/[.!?]+/).filter(Boolean).length;
-  const paragraphs = text.trim() === '' ? 0 : text.split(/\n+/).filter(Boolean).length;
-  const readingTime = Math.ceil(words / 200); // average 200 words per minute
+  useEffect(() => {
+    try {
+      const worker = new Worker(new URL('../../workers/text-metrics.worker.ts', import.meta.url), { type: 'module' });
+      workerRef.current = worker;
+      worker.onmessage = (event: MessageEvent<{ id: number; metrics: TextMetrics }>) => {
+        if (event.data.id !== requestIdRef.current) return;
+        setMetrics(event.data.metrics);
+        setMetricsStatus('');
+      };
+      worker.onerror = (event) => {
+        event.preventDefault();
+        worker.terminate();
+        workerRef.current = null;
+        const currentText = textRef.current;
+        if (currentText.length <= MAIN_THREAD_FALLBACK_LIMIT) {
+          setMetrics(calculateTextMetrics(currentText));
+          setMetricsStatus('');
+        } else {
+          setMetricsStatus('Statistics could not be calculated in this browser. Your text remains here; try a browser that supports local Web Workers.');
+        }
+      };
+      return () => {
+        worker.terminate();
+        workerRef.current = null;
+      };
+    } catch {
+      return undefined;
+    }
+  }, []);
 
-  const handleClear = () => setText('');
-  const handleCopy = () => navigator.clipboard.writeText(text);
+  useEffect(() => {
+    textRef.current = text;
+    const requestId = ++requestIdRef.current;
+    if (!text) return;
+
+    const timer = window.setTimeout(() => {
+      setMetricsStatus('Calculating statistics locally…');
+      if (workerRef.current) {
+        try {
+          workerRef.current.postMessage({ id: requestId, text });
+          return;
+        } catch {
+          workerRef.current.terminate();
+          workerRef.current = null;
+        }
+      }
+
+      if (text.length <= MAIN_THREAD_FALLBACK_LIMIT) {
+        setMetrics(calculateTextMetrics(text));
+        setMetricsStatus('');
+      } else {
+        setMetricsStatus('Statistics could not be calculated in this browser. Your text remains here; try a browser that supports local Web Workers.');
+      }
+    }, 100);
+    return () => window.clearTimeout(timer);
+  }, [text]);
+
+  const handleClear = () => {
+    setCopyStatus('');
+    setText('');
+  };
+  const handleCopy = async () => {
+    setCopyStatus('');
+    if (typeof navigator.clipboard?.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(text);
+        setCopyStatus('Text copied to clipboard.');
+      } catch {
+        setCopyStatus('Clipboard access was denied or failed. Select the text and copy it manually.');
+      }
+      return;
+    }
+
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const temporaryInput = document.createElement('textarea');
+    temporaryInput.value = text;
+    temporaryInput.setAttribute('readonly', '');
+    temporaryInput.setAttribute('aria-hidden', 'true');
+    temporaryInput.tabIndex = -1;
+    temporaryInput.style.position = 'fixed';
+    temporaryInput.style.left = '-9999px';
+    document.body.appendChild(temporaryInput);
+    temporaryInput.select();
+    try {
+      setCopyStatus(document.execCommand('copy')
+        ? 'Text copied to clipboard.'
+        : 'Clipboard is unavailable. Select the text and copy it manually.');
+    } catch {
+      setCopyStatus('Clipboard is unavailable. Select the text and copy it manually.');
+    } finally {
+      temporaryInput.remove();
+      previousFocus?.focus();
+    }
+  };
+
+  const visibleMetrics = text ? metrics : EMPTY_METRICS;
+  const visibleMetricsStatus = text ? metricsStatus : '';
+  const { characters, charactersNoSpaces, lines, paragraphs, readingTime, sentences, words } = visibleMetrics;
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans">
+    <SiteLayout footerNote="Text processing runs in your browser tab.">
       <Head>
         <title>Word & Character Counter | PrivaTools</title>
-        <meta name="description" content="Count words, characters, sentences, and paragraphs in real time. Processed instantly in your browser." />
+        <meta name="description" content="Count words, characters, lines, sentences, and paragraphs in real time. Processed instantly in your browser." />
       </Head>
 
-      {/* Header */}
-      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center space-x-2">
-            <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-xl shadow-md">
-              P
-            </div>
-            <span className="text-xl font-extrabold tracking-tight text-slate-900">
-              Priva<span className="text-blue-600">Tools</span>
-            </span>
-          </Link>
-          <div className="flex items-center space-x-1 bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-semibold border border-blue-100">
-            <span>100% Free • No Login</span>
-          </div>
-        </div>
-      </header>
-
-      <main className="flex-grow max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Breadcrumb & Category */}
-        <div className="mb-6">
-          <nav className="text-sm text-slate-500 mb-2">
-            <Link href="/" className="hover:underline">Home</Link> <span className="mx-2">/</span>
-            <span className="capitalize">Text Tools</span> <span className="mx-2">/</span>
-            <span className="text-blue-600 font-medium">Word Counter</span>
-          </nav>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">Word & Character Counter</h1>
-          <p className="mt-2 text-base text-slate-600">Count words, characters, sentences, and paragraphs in real time. Processed instantly in your browser.</p>
-        </div>
-
-        {/* Privacy Trust Badge */}
-        <div className="mb-6 bg-emerald-50 border border-emerald-200 rounded-lg p-3 flex items-center space-x-3 text-emerald-800 text-sm">
-          <svg className="w-5 h-5 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-          </svg>
-          <span><strong>100% Secure & Private:</strong> Processed locally in your browser memory. Your files and data never touch our servers.</span>
-        </div>
+      <ToolPageFrame title="Word & Character Counter" category="Text tools" icon="Aa" description="For writing, editing and study: count words, grapheme-based characters, lines, sentences and paragraphs as you work." instructions={["Type or paste text into the field.", "Review live word, character, line, sentence and paragraph counts.", "Copy the text or clear it when you are done."]} relatedHref="/calculators/percentage" relatedTitle="Percentage Calculator" faqs={[{ question: 'How are characters counted?', answer: 'The counter uses Unicode grapheme clusters, so a combined character such as a letter with an accent or many emoji sequences counts as one visible character.' }, { question: 'How are lines counted?', answer: 'A non-empty text has one line plus each line break (including a trailing line break); empty text has zero lines.' }, { question: 'Is there a text length limit?', answer: 'There is no fixed limit when a browser Web Worker is available. If workers are unavailable, very large text remains in the field and the page explains that statistics could not be calculated.' }]}>
+        <LocalProcessingNote>Text statistics are calculated in this browser tab. Hosting and browser network behavior have not been independently verified.</LocalProcessingNote>
 
         {/* Main Tool Functional Interface Card */}
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6">
+        <div className="tool-interface space-y-6">
           {/* Statistics Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-4" aria-live="polite" aria-atomic="false" aria-busy={Boolean(visibleMetricsStatus)}>
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center">
               <span className="block text-2xl sm:text-3xl font-extrabold text-blue-600">{words}</span>
               <span className="text-xs uppercase tracking-wider text-slate-500 font-semibold">Words</span>
             </div>
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center">
               <span className="block text-2xl sm:text-3xl font-extrabold text-slate-800">{characters}</span>
-              <span className="text-xs uppercase tracking-wider text-slate-500 font-semibold">Characters</span>
+                <span className="text-xs uppercase tracking-wider text-slate-500 font-semibold">Characters (graphemes)</span>
             </div>
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center">
               <span className="block text-2xl sm:text-3xl font-extrabold text-slate-800">{sentences}</span>
               <span className="text-xs uppercase tracking-wider text-slate-500 font-semibold">Sentences</span>
+            </div>
+            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center">
+              <span className="block text-2xl sm:text-3xl font-extrabold text-slate-800">{lines}</span>
+              <span className="text-xs uppercase tracking-wider text-slate-500 font-semibold">Lines</span>
             </div>
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center">
               <span className="block text-2xl sm:text-3xl font-extrabold text-slate-800">{readingTime} min</span>
@@ -91,16 +169,21 @@ export default function WordCounterTool() {
               id="source-text"
               rows={8}
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => {
+                setCopyStatus('');
+                setText(e.target.value);
+              }}
+              aria-describedby="source-text-help"
               placeholder="Start typing or paste your content here..."
               className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none transition text-sm text-slate-800 resize-y"
             />
+            <p id="source-text-help" className="mt-2 text-xs text-slate-600">Text stays in this browser tab. Large text is counted in a background worker when available; there is no fixed text-length limit.</p>
           </div>
 
           {/* Action Buttons & Secondary Stats */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
             <div className="flex items-center space-x-3 text-xs text-slate-500">
-              <span>Characters (no spaces): <strong>{charactersNoSpaces}</strong></span>
+              <span>Characters (no whitespace): <strong>{charactersNoSpaces}</strong></span>
               <span>•</span>
               <span>Paragraphs: <strong>{paragraphs}</strong></span>
             </div>
@@ -121,10 +204,14 @@ export default function WordCounterTool() {
               </button>
             </div>
           </div>
+          <div className="min-h-5" aria-live="polite">
+            {visibleMetricsStatus && <p role="status" className="text-sm text-slate-600">{visibleMetricsStatus}</p>}
+            {copyStatus && <p id="copy-feedback" role={copyStatus.startsWith('Text copied') ? 'status' : 'alert'} className={copyStatus.startsWith('Text copied') ? 'text-sm text-emerald-700' : 'text-sm text-rose-700'}>{copyStatus}</p>}
+          </div>
 
           {/* Social Media Character Limit Indicators */}
           <div className="border-t border-slate-100 pt-6 mt-6">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Platform Limits Check</h3>
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-600 mb-3">Platform Limits Check</h2>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
               <div className={`p-3 rounded-lg border ${characters <= 280 ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'}`}>
                 <span className="block font-semibold">X / Twitter (280)</span>
@@ -145,14 +232,7 @@ export default function WordCounterTool() {
             </div>
           </div>
         </div>
-      </main>
-
-      {/* Footer */}
-      <footer className="bg-white border-t border-slate-200 mt-16 text-slate-500 text-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 text-center text-xs">
-          <p>&copy; {new Date().getFullYear()} PrivaTools. All rights reserved. Client-Side Secure Execution.</p>
-        </div>
-      </footer>
-    </div>
+      </ToolPageFrame>
+    </SiteLayout>
   );
 }

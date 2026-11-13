@@ -1,6 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Head from 'next/head';
-import Link from 'next/link';
+import { processCsv, type CsvCleaningOptions, type CsvCleaningResult } from '../../lib/csv';
+import SiteLayout from '../../components/SiteLayout';
+import ToolPageFrame, { LocalProcessingNote } from '../../components/ToolPageFrame';
+
+const MAX_INPUT_CHARACTERS = 2_500_000;
+const MAIN_THREAD_FALLBACK_LIMIT = 250_000;
+type CsvWorkerResponse = { id: number; result?: CsvCleaningResult; error?: string };
 
 export default function CSVCleanerTool() {
   const [rawCsv, setRawCsv] = useState('');
@@ -8,39 +14,83 @@ export default function CSVCleanerTool() {
   const [removeDuplicates, setRemoveDuplicates] = useState(true);
   const [trimSpaces, setTrimSpaces] = useState(true);
   const [removeEmptyRows, setRemoveEmptyRows] = useState(true);
+  const [hasHeaders, setHasHeaders] = useState(true);
+  const [exportOriginalValues, setExportOriginalValues] = useState(false);
   const [stats, setStats] = useState<{ original: number; cleaned: number; removed: number } | null>(null);
+  const [error, setError] = useState('');
+  const [isProcessing, setIsProcessing] = useState(false);
+  const workerRef = useRef<Worker | null>(null);
+  const requestIdRef = useRef(0);
+
+  useEffect(() => {
+    try {
+      const worker = new Worker(new URL('../../workers/csv-cleaner.worker.ts', import.meta.url), { type: 'module' });
+      workerRef.current = worker;
+      worker.onmessage = (event: MessageEvent<CsvWorkerResponse>) => {
+        if (event.data.id !== requestIdRef.current) return;
+        setIsProcessing(false);
+        setError(event.data.error ?? '');
+        setCleanedCsv(event.data.result?.csv ?? '');
+        setStats(event.data.result?.stats ?? null);
+      };
+      worker.onerror = (event) => {
+        event.preventDefault();
+        worker.terminate();
+        workerRef.current = null;
+        setIsProcessing(false);
+        setError('Background CSV processing failed. Your CSV remains in this tab; try again or use a supported browser.');
+      };
+      return () => {
+        worker.terminate();
+        workerRef.current = null;
+      };
+    } catch {
+      return undefined;
+    }
+  }, []);
 
   const processCSV = () => {
+    setError('');
     if (!rawCsv.trim()) return;
-
-    let lines = rawCsv.split(/\r\n|\n/);
-    const originalCount = lines.length;
-
-    if (trimSpaces) {
-      lines = lines.map(line => 
-        line.split(',').map(cell => cell.trim()).join(',')
-      );
+    const options: CsvCleaningOptions = {
+      trimCells: trimSpaces,
+      removeEmptyRows,
+      removeDuplicates,
+      hasHeaders,
+      protectFormulas: !exportOriginalValues,
+    };
+    setCleanedCsv('');
+    setStats(null);
+    if (workerRef.current) {
+      const id = ++requestIdRef.current;
+      setIsProcessing(true);
+      try {
+        workerRef.current.postMessage({ id, input: rawCsv, options });
+        return;
+      } catch {
+        workerRef.current.terminate();
+        workerRef.current = null;
+        setIsProcessing(false);
+      }
     }
 
-    if (removeEmptyRows) {
-      lines = lines.filter(line => line.trim() !== '' && line.replace(/,/g, '').trim() !== '');
+    if (rawCsv.length > MAIN_THREAD_FALLBACK_LIMIT) {
+      setError('Background processing is not ready or available for this CSV. Your input is unchanged; try again shortly or use a supported browser.');
+      return;
     }
-
-    if (removeDuplicates) {
-      lines = Array.from(new Set(lines));
+    try {
+      const result = processCsv(rawCsv, options);
+      setCleanedCsv(result.csv);
+      setStats(result.stats);
+    } catch (cause) {
+      setCleanedCsv('');
+      setStats(null);
+      setError(cause instanceof Error ? cause.message : 'This CSV could not be parsed.');
     }
-
-    const cleanedResult = lines.join('\n');
-    setCleanedCsv(cleanedResult);
-    setStats({
-      original: originalCount,
-      cleaned: lines.length,
-      removed: originalCount - lines.length,
-    });
   };
 
   const handleDownload = () => {
-    const blob = new Blob([cleanedCsv], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob([`\uFEFF${cleanedCsv}`], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -48,52 +98,22 @@ export default function CSVCleanerTool() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 font-sans">
+    <SiteLayout footerNote="CSV processing runs in your browser tab.">
       <Head>
         <title>CSV Data Cleaner | PrivaTools</title>
-        <meta name="description" content="Clean CSV data, remove duplicate rows, and trim whitespace locally in your browser memory." />
+        <meta name="description" content="Clean CSV data in this browser tab. Formula-like cells are protected in the downloaded spreadsheet." />
       </Head>
 
-      <header className="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-200">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center space-x-2">
-            <div className="w-9 h-9 rounded-lg bg-blue-600 flex items-center justify-center text-white font-bold text-xl shadow-md">
-              P
-            </div>
-            <span className="text-xl font-extrabold tracking-tight text-slate-900">
-              Priva<span className="text-blue-600">Tools</span>
-            </span>
-          </Link>
-          <div className="flex items-center space-x-1 bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-semibold border border-blue-100">
-            <span>100% Free • No Login</span>
-          </div>
-        </div>
-      </header>
+      <ToolPageFrame title="CSV Data Cleaner" category="Excel & data" icon="▤" description="For spreadsheet users: tidy CSV text or a selected CSV file by trimming cells, removing blank rows and deduplicating records." instructions={["Paste CSV text or choose a local .csv file and select cleanup options.", "Keep the header option enabled when the first row contains column names.", "Clean the data, review the output and download the CSV."]} relatedHref="/text/word-counter" relatedTitle="Word & Character Counter" faqs={[{ question: 'Can I upload a spreadsheet file?', answer: 'You can select a local CSV text file. XLS/XLSX workbook files are not supported.' }, { question: 'What happens to formula-like cells?', answer: 'By default, downloaded values that begin with spreadsheet formula markers are prefixed with an apostrophe. The advanced original-values option disables that protection and warns that spreadsheet software may run formulas from the data.' }]}>
+        <LocalProcessingNote>CSV text is handled in this browser tab. Hosting and browser network behavior have not been independently verified.</LocalProcessingNote>
 
-      <main className="flex-grow max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-6">
-          <nav className="text-sm text-slate-500 mb-2">
-            <Link href="/" className="hover:underline">Home</Link> <span className="mx-2">/</span>
-            <span className="capitalize">Excel & Data</span> <span className="mx-2">/</span>
-            <span className="text-blue-600 font-medium">CSV Cleaner</span>
-          </nav>
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">CSV Data Cleaner</h1>
-          <p className="mt-2 text-base text-slate-600">Remove duplicate rows, eliminate blank lines, and trim extra whitespace from your spreadsheets.</p>
-        </div>
-
-        <div className="mb-6 bg-emerald-50 border border-emerald-200 rounded-lg p-3 flex items-center space-x-3 text-emerald-800 text-sm">
-          <svg className="w-5 h-5 text-emerald-600 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-          </svg>
-          <span><strong>100% Secure & Private:</strong> Processing happens locally in your browser memory. Data is never uploaded to any server.</span>
-        </div>
-
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-6 sm:p-8 space-y-6">
+        <div className="tool-interface space-y-6">
           {/* Cleaning Options */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 bg-slate-50 border border-slate-200 rounded-xl">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 p-4 bg-slate-50 border border-slate-200 rounded-xl">
             <label className="flex items-center space-x-3 text-sm font-medium text-slate-700 cursor-pointer">
               <input
                 type="checkbox"
@@ -121,23 +141,76 @@ export default function CSVCleanerTool() {
               />
               <span>Remove Empty Lines</span>
             </label>
+            <label className="flex items-center space-x-3 text-sm font-medium text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={hasHeaders}
+                onChange={(e) => setHasHeaders(e.target.checked)}
+                className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500"
+              />
+              <span>First row is a header</span>
+            </label>
           </div>
 
           {/* Text Areas Input & Output */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">Paste Raw CSV Content:</label>
+            <label htmlFor="csv-file" className="block text-sm font-medium text-slate-700 mb-2">Choose a local CSV file (up to 2.5 million characters):</label>
+              <input
+                id="csv-file"
+                type="file"
+                accept=".csv,text/csv"
+                className="mb-4 block w-full rounded-lg border border-slate-300 p-3 text-sm"
+                onChange={async (event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  requestIdRef.current += 1;
+                  setIsProcessing(false);
+                  setCleanedCsv('');
+                  setStats(null);
+                  const validName = file.name.toLowerCase().endsWith('.csv');
+                  if (!validName || file.size > MAX_INPUT_CHARACTERS * 4) {
+                    setError(!validName ? 'Choose a .csv text file. XLS/XLSX workbooks are not supported.' : 'This file exceeds the supported size. Choose a CSV under 10 MB.');
+                    event.target.value = '';
+                    return;
+                  }
+                  try {
+                    const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+                    if (text.length > MAX_INPUT_CHARACTERS) throw new Error('This file contains more than 2.5 million characters.');
+                    setRawCsv(text);
+                    setError('');
+                  } catch (cause) {
+                    setError(cause instanceof Error ? cause.message : 'This file is not valid UTF-8 CSV text.');
+                    event.target.value = '';
+                  }
+                }}
+              />
+              <label htmlFor="raw-csv" className="block text-sm font-medium text-slate-700 mb-2">Or paste CSV content:</label>
               <textarea
+                id="raw-csv"
                 rows={10}
                 value={rawCsv}
-                onChange={(e) => setRawCsv(e.target.value)}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  requestIdRef.current += 1;
+                  setIsProcessing(false);
+                  if (value.length > MAX_INPUT_CHARACTERS) {
+                    setError('CSV input is limited to 2.5 million characters.');
+                    return;
+                  }
+                  setError('');
+                  setRawCsv(value);
+                  setCleanedCsv('');
+                  setStats(null);
+                }}
                 placeholder="Name, Email, City&#10;John, john@example.com, Karachi &#10;John, john@example.com, Karachi "
                 className="w-full px-4 py-3 border border-slate-300 rounded-xl font-mono text-xs text-slate-800 focus:ring-2 focus:ring-blue-600 outline-none resize-y"
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-slate-700 mb-2">Cleaned CSV Result:</label>
+            <label htmlFor="cleaned-csv" className="block text-sm font-medium text-slate-700 mb-2">Cleaned CSV Result ({exportOriginalValues ? 'original values' : 'spreadsheet formulas protected'}):</label>
               <textarea
+                id="cleaned-csv"
                 rows={10}
                 readOnly
                 value={cleanedCsv}
@@ -146,6 +219,33 @@ export default function CSVCleanerTool() {
               />
             </div>
           </div>
+
+          {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
+          {isProcessing && <p role="status" aria-live="polite">Cleaning CSV locally…</p>}
+          <fieldset className="space-y-2 rounded-xl border border-slate-200 p-4">
+            <legend className="px-1 text-sm font-semibold text-slate-800">Download safety</legend>
+            <label htmlFor="export-original-values" className="flex items-start gap-3 text-sm text-slate-700">
+              <input
+                id="export-original-values"
+                type="checkbox"
+                checked={exportOriginalValues}
+                onChange={(event) => {
+                  setExportOriginalValues(event.target.checked);
+                  setCleanedCsv('');
+                  setStats(null);
+                }}
+                className="mt-0.5 h-4 w-4 shrink-0"
+              />
+              <span>Advanced: export original formula-like values</span>
+            </label>
+            {exportOriginalValues ? (
+              <p role="alert" className="rounded-lg border border-amber-400 bg-amber-50 p-3 text-sm text-amber-950">
+                Warning: values beginning with spreadsheet formula markers will not be protected. Opening this file in spreadsheet software may run formulas from the data. Use this only when you trust the source and need the original values.
+              </p>
+            ) : (
+              <p className="text-xs text-slate-600">Default: downloaded cells beginning with formula markers are prefixed with an apostrophe to reduce spreadsheet formula injection risk. This changes those cell values.</p>
+            )}
+          </fieldset>
 
           {/* Control Bar */}
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2 border-t border-slate-100">
@@ -160,28 +260,24 @@ export default function CSVCleanerTool() {
             <div className="flex items-center space-x-3 w-full sm:w-auto">
               <button
                 onClick={processCSV}
-                disabled={!rawCsv.trim()}
+                type="button"
+                disabled={!rawCsv.trim() || isProcessing}
                 className="flex-1 sm:flex-none px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-xl text-sm transition disabled:opacity-50 shadow-sm"
               >
                 Clean Data
               </button>
               <button
                 onClick={handleDownload}
+                type="button"
                 disabled={!cleanedCsv}
                 className="flex-1 sm:flex-none px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-medium rounded-xl text-sm transition disabled:opacity-50 shadow-sm"
               >
-                Download CSV
+                {exportOriginalValues ? 'Download CSV (original values — advanced)' : 'Download CSV'}
               </button>
             </div>
           </div>
         </div>
-      </main>
-
-      <footer className="bg-white border-t border-slate-200 mt-16 text-slate-500 text-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 text-center text-xs">
-          <p>&copy; {new Date().getFullYear()} PrivaTools. All rights reserved. Client-Side Secure Execution.</p>
-        </div>
-      </footer>
-    </div>
+      </ToolPageFrame>
+    </SiteLayout>
   );
 }
