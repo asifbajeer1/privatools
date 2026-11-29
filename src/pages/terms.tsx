@@ -7,6 +7,7 @@ export default function TermsPage() {
     <SiteLayout>
       <Head><title>Terms of Use | PrivaTools</title><meta name="description" content="Practical terms for using the free PrivaTools browser utilities." /></Head>
       <main id="main-content" tabIndex={-1} className="info-page">
+        <nav className="breadcrumb" aria-label="Breadcrumb"><Link href="/">Home</Link><span aria-hidden="true">/</span><span aria-current="page">Terms of use</span></nav>
         <p className="eyebrow">Using the toolkit</p><h1>Terms of use</h1>
         <p className="info-lede">PrivaTools provides free browser utilities for general use. These terms explain their intended scope in straightforward language.</p>
         <div className="info-content">

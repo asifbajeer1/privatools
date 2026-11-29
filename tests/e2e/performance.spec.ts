@@ -119,7 +119,7 @@ test('maximum supported PDF page count remains processable and produces a valid 
   const fixture = Buffer.from(await document.save());
   await page.goto('/pdf/delete-pages');
   await page.locator('#pdf-files').setInputFiles({ name: '250-page.pdf', mimeType: 'application/pdf', buffer: fixture });
-  await page.getByLabel('Page numbers or ranges').fill('1');
+  await page.getByLabel('Pages to remove').fill('1');
   await page.getByRole('checkbox').check();
   const started = performance.now();
   await page.getByRole('button', { name: 'Delete pages' }).click();

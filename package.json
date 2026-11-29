@@ -2,20 +2,26 @@
   "name": "privatools",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --experimental-strip-types tests/run-tests.mjs",
+    "test": "node --experimental-strip-types --experimental-sqlite tests/run-tests.mjs",
     "test:e2e": "playwright test",
     "test:e2e:chromium": "playwright test --project=chromium",
     "test:e2e:firefox": "playwright test --project=firefox",
     "test:e2e:webkit": "playwright test --project=webkit",
     "test:e2e:cross-browser": "playwright test --project=firefox --project=webkit",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "node scripts/cloudflare-preview.mjs serve",
+    "cf:preview:check": "node scripts/cloudflare-preview.mjs check",
+    "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
   },
   "dependencies": {
+    "@opennextjs/cloudflare": "1.20.17",
     "next": "^16.4.6",
     "pdf-lib": "^1.17.1",
     "react": "^19.2.0",
@@ -31,12 +37,16 @@
     "eslint-config-next": "^16.4.6",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.19",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "wrangler": "4.165.0"
   },
   "engines": {
-    "node": ">=22.6.0"
+    "node": ">=22.12.0"
   },
   "overrides": {
-    "minimatch": "^11.0.1"
+    "minimatch": "^11.0.1",
+    "@opennextjs/cloudflare": {
+      "glob": "14.0.2"
+    }
   }
 }

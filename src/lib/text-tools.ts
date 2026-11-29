@@ -1,3 +1,5 @@
+import { parseValidatedJson } from './validated-json.ts';
+
 export type TextCase = 'upper' | 'lower' | 'title' | 'sentence' | 'alternating';
 export const TEXT_TOOL_MAX_CHARACTERS = 500_000;
 function checkTextSize(input: string) {
@@ -48,6 +50,9 @@ export function compareText(left: string, right: string, maxCells = 250_000): Di
   const a = left.split(/\r\n|\n|\r/);
   const b = right.split(/\r\n|\n|\r/);
   if ((a.length + 1) * (b.length + 1) > maxCells) throw new Error('This comparison is too large for the local line-by-line diff. Try shorter inputs.');
+  if (a.length + b.length > 2_000) {
+    throw new Error('This comparison supports up to 2,000 combined lines. Try comparing smaller sections.');
+  }
   const width = b.length + 1;
   const table = new Uint32Array((a.length + 1) * width);
   for (let i = a.length - 1; i >= 0; i -= 1) {
@@ -72,7 +77,7 @@ export function compareText(left: string, right: string, maxCells = 250_000): Di
 
 export function formatJson(input: string, compact = false): string {
   checkTextSize(input);
-  const value: unknown = JSON.parse(input);
+  const value = parseValidatedJson(input);
   return JSON.stringify(value, null, compact ? undefined : 2);
 }
 

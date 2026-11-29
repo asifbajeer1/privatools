@@ -32,16 +32,20 @@ export function countParagraphs(text: string): number {
   const trimmed = text.trim();
   if (!trimmed) return 0;
   let count = 1;
-  for (const _boundary of trimmed.matchAll(/\n\s*\n+/gu)) count += 1;
+  for (const _boundary of trimmed.replace(/\r\n|[\r\u2028\u2029]/g, '\n').matchAll(/\n(?:[\t \p{Zs}]*\n)+/gu)) count += 1;
   return count;
 }
 
 export function countSentences(text: string): number {
   const trimmed = text.trim();
   if (!trimmed) return 0;
+  const segments = new Intl.Segmenter('en', { granularity: 'sentence' }).segment(trimmed);
   let count = 0;
-  for (const segment of trimmed.matchAll(/[^.!?。！？]+/gu)) {
-    if (segment[0].trim()) count += 1;
+  let continues = false;
+  for (const { segment } of segments) {
+    if (!/[\p{L}\p{N}]/u.test(segment)) continue;
+    if (!continues) count += 1;
+    continues = /\b(?:Mr|Mrs|Ms|Dr|Prof|Sr|Jr|St)\.\s+$/i.test(segment);
   }
   return count;
 }

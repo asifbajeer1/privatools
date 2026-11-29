@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { PDFDocument } from 'pdf-lib';
+import { PDFDict, PDFDocument, PDFName } from 'pdf-lib';
 import { deletePdfPages, jpgsToPdf, mergePdfs, parsePageRanges, rotatePdfPages, selectPdfPages, splitPdf } from '../src/lib/pdf/operations.ts';
 
 async function makePdf(widths) {
@@ -33,6 +33,18 @@ test('delete removes requested pages and refuses to delete the whole document', 
   const result = await PDFDocument.load(await deletePdfPages(await makePdf([200, 300, 400]), '2'));
   assert.deepEqual(result.getPages().map((page) => page.getWidth()), [200, 400]);
   await assert.rejects(deletePdfPages(await makePdf([200, 300]), '1-2'), /At least one page must remain/);
+});
+
+test('delete omits objects belonging only to an ordinary removed page', async () => {
+  const source = await PDFDocument.create();
+  source.addPage([200, 400]);
+  const removed = source.addPage([300, 400]);
+  removed.node.set(PDFName.of('RemovedFixture'), PDFName.of('Fixture'));
+  source.addPage([400, 400]);
+  const result = await PDFDocument.load(await deletePdfPages(await source.save(), '2'));
+  assert.deepEqual(result.getPages().map((page) => page.getWidth()), [200, 400]);
+  assert.ok(!result.context.enumerateIndirectObjects().some(([, object]) =>
+    object instanceof PDFDict && object.has(PDFName.of('RemovedFixture'))));
 });
 
 test('rotation applies a clockwise page rotation without changing page count', async () => {

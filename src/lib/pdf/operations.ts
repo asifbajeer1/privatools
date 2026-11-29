@@ -17,18 +17,27 @@ export type PdfTaskOptions = {
   rotation?: 90 | 180 | 270;
 };
 
+export class PdfSettingError extends Error {
+  readonly field: 'ranges' | 'pagesPerPart';
+
+  constructor(field: 'ranges' | 'pagesPerPart', message: string) {
+    super(message);
+    this.field = field;
+  }
+}
+
 export function parsePageRanges(value: string, pageCount: number): number[] {
   if (!Number.isInteger(pageCount) || pageCount < 1) throw new Error('The PDF contains no pages.');
   const trimmed = value.trim();
-  if (!trimmed) throw new Error('Enter at least one page number or range.');
+  if (!trimmed) throw new PdfSettingError('ranges', 'Enter at least one page number or range.');
   const pages = new Set<number>();
   for (const token of trimmed.split(',')) {
     const match = /^\s*(\d+)\s*(?:-\s*(\d+)\s*)?$/.exec(token);
-    if (!match) throw new Error(`“${token.trim()}” is not a valid page number or range.`);
+    if (!match) throw new PdfSettingError('ranges', `“${token.trim()}” is not a valid page number or range.`);
     const start = Number(match[1]);
     const end = match[2] ? Number(match[2]) : start;
     if (start < 1 || end < start || end > pageCount) {
-      throw new Error(`Page range “${token.trim()}” must be between 1 and ${pageCount}.`);
+      throw new PdfSettingError('ranges', `Page range “${token.trim()}” must be between 1 and ${pageCount}.`);
     }
     for (let page = start; page <= end; page += 1) pages.add(page - 1);
   }
@@ -90,9 +99,13 @@ export async function deletePdfPages(bytes: Uint8Array, range: string): Promise<
   const source = await loadPdf(bytes);
   if (source.getPageCount() > PDF_LIMITS.pages) throw new Error(`The PDF must have ${PDF_LIMITS.pages} pages or fewer.`);
   const indices = parsePageRanges(range, source.getPageCount());
-  if (indices.length === source.getPageCount()) throw new Error('At least one page must remain in the PDF.');
-  indices.reverse().forEach((index) => source.removePage(index));
-  return save(source);
+  if (indices.length === source.getPageCount()) throw new PdfSettingError('ranges', 'At least one page must remain in the PDF.');
+  const removed = new Set(indices);
+  const retained = source.getPageIndices().filter((index) => !removed.has(index));
+  const result = await PDFDocument.create();
+  const pages = await result.copyPages(source, retained);
+  pages.forEach((page) => result.addPage(page));
+  return save(result);
 }
 
 export async function rotatePdfPages(bytes: Uint8Array, range: string, rotation: 90 | 180 | 270): Promise<Uint8Array> {
@@ -111,12 +124,12 @@ export async function rotatePdfPages(bytes: Uint8Array, range: string, rotation:
 export async function splitPdf(bytes: Uint8Array, pagesPerPart: number): Promise<Array<{ name: string; bytes: Uint8Array }>> {
   enforcePdfLimits([bytes]);
   if (!Number.isInteger(pagesPerPart) || pagesPerPart < 1 || pagesPerPart > 100) {
-    throw new Error('Choose from 1 to 100 pages per part.');
+    throw new PdfSettingError('pagesPerPart', 'Choose from 1 to 100 pages per part.');
   }
   const source = await loadPdf(bytes);
   if (source.getPageCount() > PDF_LIMITS.pages) throw new Error(`The PDF must have ${PDF_LIMITS.pages} pages or fewer.`);
   const partCount = Math.ceil(source.getPageCount() / pagesPerPart);
-  if (partCount > PDF_LIMITS.splitParts) throw new Error(`Choose more pages per part so the operation creates no more than ${PDF_LIMITS.splitParts} files.`);
+  if (partCount > PDF_LIMITS.splitParts) throw new PdfSettingError('pagesPerPart', `Choose more pages per part so the operation creates no more than ${PDF_LIMITS.splitParts} files.`);
   const parts: Array<{ name: string; bytes: Uint8Array }> = [];
   for (let start = 0; start < source.getPageCount(); start += pagesPerPart) {
     const result = await PDFDocument.create();

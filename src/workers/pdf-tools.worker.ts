@@ -1,4 +1,4 @@
-import { runPdfTask, type PdfTask, type PdfTaskOptions } from '../lib/pdf/operations';
+import { PdfSettingError, runPdfTask, type PdfTask, type PdfTaskOptions } from '../lib/pdf/operations';
 
 type Request = { id: number; task: PdfTask; files: ArrayBuffer[]; options: PdfTaskOptions };
 const workerScope = self as unknown as {
@@ -13,6 +13,10 @@ workerScope.onmessage = async (event: MessageEvent<Request>) => {
     const transfers = output.map((item) => item.bytes.buffer as ArrayBuffer);
     workerScope.postMessage({ id, output }, transfers);
   } catch (error) {
-    workerScope.postMessage({ id, error: error instanceof Error ? error.message : 'The PDF operation could not be completed.' });
+    workerScope.postMessage({
+      id,
+      error: error instanceof Error ? error.message : 'The PDF operation could not be completed.',
+      field: error instanceof PdfSettingError ? error.field : undefined,
+    });
   }
 };

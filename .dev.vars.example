@@ -1,0 +1,7 @@
+SITE_URL=https://preview.example.net
+
+# Optional Cloudflare engagement services. Keep real values in Worker secrets.
+# PRIVATOOLS_HMAC_KEY=
+# RESEND_API_KEY=
+# FEEDBACK_FROM=
+# FEEDBACK_TO=

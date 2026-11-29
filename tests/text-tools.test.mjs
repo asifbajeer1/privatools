@@ -65,3 +65,17 @@ test('UUID generator emits version 4 and RFC variant bits using secure randomnes
   assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   assert.throws(() => generateUuid(null), /Secure random/);
 });
+
+test('JSON formatter blocks lossy numbers and escaped duplicate keys while allowing nested reuse', () => {
+  for (const input of ['{"id":9007199254740993}', '{"n":1e400}', '{"n":1e-400}']) {
+    assert.throws(() => formatJson(input), /without changing its value/);
+  }
+  assert.throws(() => formatJson('{"key":1,"k\\u0065y":2}'), /Repeated object key at character 10/);
+  assert.equal(formatJson('{"key":1,"nested":{"key":1.25e2}}', true), '{"key":1,"nested":{"key":125}}');
+  assert.equal(formatJson('{"id":"9007199254740993","literal":"[1e400]"}', true),
+    '{"id":"9007199254740993","literal":"[1e400]"}');
+});
+
+test('rejects asymmetric comparisons that would produce too many rows', () => {
+  assert.throws(() => compareText('Line\n'.repeat(2_000), 'Line'), /combined lines/);
+});

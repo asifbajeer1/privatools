@@ -147,3 +147,10 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+
+# Cloudflare Workers and OpenNext generated files
+.open-next/
+.wrangler/
+cloudflare-env.d.ts
+.dev.vars*
+!.dev.vars.example

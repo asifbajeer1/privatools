@@ -12,13 +12,14 @@ const config = [
   {
     ignores: [
       '.next/**',
+      '.open-next/**',
+      '.wrangler/**',
       '.netlify/**',
-      '.phase-3c-1-2-poc/**',
+      'cloudflare-env.d.ts',
       'out/**',
       'build/**',
       'coverage/**',
       'test-results/**',
-      'handoff/**',
       'node_modules/**',
       'next-env.d.ts',
     ],

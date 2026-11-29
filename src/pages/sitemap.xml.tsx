@@ -1,29 +1,27 @@
 import type { GetServerSideProps } from 'next';
-import { productTools } from '../lib/product-tools';
-
-const routes = ['/', ...productTools.map((tool) => tool.href), '/privacy', '/terms'];
+import { buildSitemapXml, resolveSiteUrl } from '../lib/site-url';
 
 export const getServerSideProps: GetServerSideProps = async ({ res }) => {
-  const deploymentUrl = process.env.URL;
-  if (!deploymentUrl || !URL.canParse(deploymentUrl)) {
-    res.statusCode = 503;
+  if (process.env.PRIVATOOLS_PREVIEW_BUILD === '1') {
+    res.statusCode = 404;
+    res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    res.end('Sitemap unavailable: a valid HTTPS Netlify URL is required.');
+    res.end('Sitemap unavailable on preview.');
     return { props: {} };
   }
 
-  const siteUrl = new URL(deploymentUrl);
-  if (siteUrl.protocol !== 'https:') {
+  const siteUrl = resolveSiteUrl({ SITE_URL: process.env.SITE_URL, URL: process.env.URL });
+  if (!siteUrl) {
     res.statusCode = 503;
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
-    res.end('Sitemap unavailable: the configured Netlify URL must use HTTPS.');
+    res.end('Sitemap unavailable: set SITE_URL or URL to a valid HTTPS URL.');
     return { props: {} };
   }
 
-  const entries = routes.map((route) => `  <url><loc>${siteUrl.origin}${route}</loc></url>`).join('\n');
   res.setHeader('Content-Type', 'application/xml; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=3600');
-  res.end(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>`);
+  res.end(buildSitemapXml(siteUrl));
+
   return { props: {} };
 };
 

@@ -5,6 +5,9 @@ import {
   calculateResizedDimensions,
   extensionForType,
   IMAGE_MAX_PIXELS,
+  isSupportedRasterType,
+  PNG_HEADER_BYTES,
+  readPngDimensions,
   RASTER_TYPES,
   validateImageDimensions,
   validateImageFile,
@@ -100,7 +103,19 @@ export default function ImageToolWorkbench({ mode }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const operationRef = useRef(0);
 
+  useEffect(() => () => { operationRef.current += 1; }, []);
   useEffect(() => () => { if (outputUrl) URL.revokeObjectURL(outputUrl); }, [outputUrl]);
+
+  const invalidateOutput = () => {
+    operationRef.current += 1;
+    setBusy(false);
+    setOutputUrl('');
+    setOutputDimensions(null);
+    setOutputName('');
+    setOutputBytes(0);
+    setNotice('');
+    setError('');
+  };
 
   const chooseFile = async (candidate?: File) => {
     if (!candidate) return;
@@ -112,10 +127,17 @@ export default function ImageToolWorkbench({ mode }: Props) {
     const issue = validateImageFile(candidate);
     if (issue) { setError(issue); return; }
     try {
+      const dimensions = readPngDimensions(await candidate.slice(0, PNG_HEADER_BYTES).arrayBuffer());
+      if (operation !== operationRef.current) return;
+      if (dimensions) {
+        const error = validateImageDimensions(dimensions.width, dimensions.height);
+        if (error) throw new Error(error);
+      }
       const decoded = await loadImage(candidate);
       if (operation !== operationRef.current) return;
       setFile(candidate); setLoaded(decoded);
       setWidth(String(decoded.width)); setHeight(String(decoded.height));
+      setLeft('0'); setTop('0');
       setCropWidth(String(decoded.width)); setCropHeight(String(decoded.height));
       setNotice(`Loaded ${decoded.width} × ${decoded.height} pixels (${(candidate.size / 1024).toFixed(1)} KB).`);
     } catch (cause) {
@@ -133,8 +155,8 @@ export default function ImageToolWorkbench({ mode }: Props) {
     if (!file || !loaded) return;
     setError(''); setNotice(''); setOutputUrl(''); setOutputDimensions(null); setBusy(true);
     const operation = ++operationRef.current;
+    const canvas = document.createElement('canvas');
     try {
-      const canvas = document.createElement('canvas');
       let targetWidth = loaded.width;
       let targetHeight = loaded.height;
       let sourceX = 0; let sourceY = 0; let sourceWidth = loaded.width; let sourceHeight = loaded.height;
@@ -162,7 +184,6 @@ export default function ImageToolWorkbench({ mode }: Props) {
       if (outputType === 'image/jpeg') { context.fillStyle = '#ffffff'; context.fillRect(0, 0, targetWidth, targetHeight); }
       context.drawImage(loaded.image, sourceX, sourceY, sourceWidth, sourceHeight, 0, 0, targetWidth, targetHeight);
       const blob = await asBlob(canvas, outputType, quality / 100);
-      canvas.width = 0; canvas.height = 0;
       if (operation !== operationRef.current) return;
       const url = URL.createObjectURL(blob);
       const base = file.name.replace(/\.[^.]+$/, '') || 'image';
@@ -175,6 +196,8 @@ export default function ImageToolWorkbench({ mode }: Props) {
     } catch (cause) {
       if (operation === operationRef.current) setError(cause instanceof Error ? cause.message : 'Image processing failed.');
     } finally {
+      canvas.width = 0;
+      canvas.height = 0;
       if (operation === operationRef.current) setBusy(false);
     }
   };
@@ -184,6 +207,19 @@ export default function ImageToolWorkbench({ mode }: Props) {
     setError(''); setNotice(''); setBusy(false); if (inputRef.current) inputRef.current.value = '';
   };
 
+  const sourceType = file?.type.toLowerCase() ?? '';
+  const sourceFormat = isSupportedRasterType(sourceType) ? TYPE_LABELS[sourceType] : '';
+  const cropGroups = [
+    { legend: 'Position', fields: [
+      { label: 'Left', value: left, setter: setLeft, min: 0, max: loaded?.width },
+      { label: 'Top', value: top, setter: setTop, min: 0, max: loaded?.height },
+    ] },
+    { legend: 'Size', fields: [
+      { label: 'Width', value: cropWidth, setter: setCropWidth, min: 1, max: loaded?.width },
+      { label: 'Height', value: cropHeight, setter: setCropHeight, min: 1, max: loaded?.height },
+    ] },
+  ];
+
   return <ToolPageFrame title={meta.title} category="Image tools" icon={meta.icon} description={meta.description}
     instructions={meta.instructions} relatedHref={meta.related} relatedTitle={meta.relatedTitle}
     faqs={[
@@ -191,56 +227,73 @@ export default function ImageToolWorkbench({ mode }: Props) {
       { question: 'Are my images uploaded?', answer: 'The image is decoded and transformed in this browser tab. The tool code does not send image contents to an application processing service; deployed network behavior has not been independently verified.' },
       { question: 'Why is there a size limit?', answer: 'Image decoding and canvas output use browser memory. Files are limited to 20 MB and 20 megapixels, with an edge limit of 12,000 pixels.' },
     ]}>
-    <LocalProcessingNote>Image decoding and canvas output happen in this browser tab. No file is sent to an image-processing service by this tool; deployed hosting traffic has not been independently verified.</LocalProcessingNote>
-    <section className="tool-interface space-y-5" aria-label={`${meta.title} controls`} aria-busy={busy}>
+    <LocalProcessingNote>Images are decoded and processed in this tab.</LocalProcessingNote>
+    <section className="tool-interface image-workbench space-y-5" aria-label={`${meta.title} controls`} aria-busy={busy}>
       <div onDragOver={(event) => { event.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={handleDrop}
-        className={`rounded-xl border-2 border-dashed p-6 text-center transition ${dragging ? 'border-blue-600 bg-blue-50' : 'border-slate-300 bg-slate-50'}`}>
-        <input ref={inputRef} id={`image-file-${mode}`} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFile} className="sr-only" />
-        <label htmlFor={`image-file-${mode}`} className="cursor-pointer font-semibold text-blue-700 underline underline-offset-2">Choose an image</label>
+        className={`rounded-xl border-2 border-dashed p-4 sm:p-6 text-center transition ${dragging ? 'border-blue-600 bg-blue-50' : 'border-slate-300 bg-slate-50'}`}>
+        <input ref={inputRef} id={`image-file-${mode}`} type="file" accept="image/jpeg,image/png,image/webp" onChange={handleFile} className="peer sr-only" />
+        <label htmlFor={`image-file-${mode}`} className="cursor-pointer rounded-sm font-semibold pilot-link underline underline-offset-2 peer-focus-visible:outline peer-focus-visible:outline-[3px] peer-focus-visible:outline-offset-4 peer-focus-visible:outline-blue-700">Choose an image</label>
         <p className="mt-2 text-sm text-slate-600">or drop a JPEG, PNG or WebP here · 20 MB maximum</p>
         <p className="mt-1 text-xs text-slate-600">Static images up to 20 megapixels; SVG, HEIC and animated images are not supported.</p>
       </div>
 
       {file && loaded && <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-3 text-sm" role="status">
-        <span><strong>{file.name}</strong> · {loaded.width} × {loaded.height} · {(file.size / 1024).toFixed(1)} KB</span>
-        <button type="button" onClick={reset} className="text-blue-700 underline">Remove image</button>
+        <span className="min-w-0"><strong className="[overflow-wrap:anywhere]">{file.name}</strong> · {sourceFormat} · <span className="whitespace-nowrap">{loaded.width} × {loaded.height} px</span> · <span className="whitespace-nowrap">{(file.size / 1024).toFixed(1)} KB</span></span>
+        <button type="button" onClick={reset} className="pilot-link">Remove image</button>
       </div>}
 
       {mode === 'resize' && loaded && <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <label className="text-sm font-semibold">Width (pixels)<input className="mt-1 block w-full rounded-lg border p-3" type="number" min="1" max="12000" value={width} onChange={(event) => setWidth(event.target.value)} /></label>
-        <label className="text-sm font-semibold">Height (pixels)<input className="mt-1 block w-full rounded-lg border p-3" type="number" min="1" max="12000" value={height} onChange={(event) => setHeight(event.target.value)} /></label>
-        <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={keepAspect} onChange={(event) => setKeepAspect(event.target.checked)} /> Fit within dimensions and preserve aspect ratio</label>
+        <label className="text-sm font-semibold">Width (pixels)<input className="mt-1 block w-full rounded-lg border p-3" type="number" min="1" max="12000" value={width} onChange={(event) => { setWidth(event.target.value); invalidateOutput(); }} /></label>
+        <label className="text-sm font-semibold">Height (pixels)<input className="mt-1 block w-full rounded-lg border p-3" type="number" min="1" max="12000" value={height} onChange={(event) => { setHeight(event.target.value); invalidateOutput(); }} /></label>
+        <label className="flex items-center gap-2 text-sm sm:col-span-2"><input type="checkbox" checked={keepAspect} onChange={(event) => { setKeepAspect(event.target.checked); invalidateOutput(); }} /> Fit within dimensions and preserve aspect ratio</label>
+        <p className="text-xs text-slate-600 sm:col-span-2">{keepAspect ? 'The dimensions are maximums. The result keeps the source proportions.' : 'The result uses the entered dimensions exactly. This can stretch the image.'}</p>
       </div>}
 
-      {mode === 'crop' && loaded && <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {[
-          { label: 'Left', value: left, setter: setLeft, max: loaded.width },
-          { label: 'Top', value: top, setter: setTop, max: loaded.height },
-          { label: 'Width', value: cropWidth, setter: setCropWidth, max: loaded.width },
-          { label: 'Height', value: cropHeight, setter: setCropHeight, max: loaded.height },
-        ].map(({ label, value, setter, max }) => <label key={label} className="text-sm font-semibold">{label} (px)<input className="mt-1 block w-full rounded-lg border p-3" type="number" min="0" max={max} value={value} onChange={(event) => setter(event.target.value)} /></label>)}
-        <p className="col-span-2 text-xs text-slate-600 sm:col-span-4">Coordinates start at the image’s top-left corner. The crop must fit within {loaded.width} × {loaded.height} pixels.</p>
+      {mode === 'crop' && loaded && <div className="space-y-3">
+        <p className="workbench-hint">Source area: {loaded.width} × {loaded.height} px. Position starts from the top-left corner.</p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {cropGroups.map(({ legend, fields }) => (
+            <fieldset key={legend} className="min-w-0 rounded-lg border border-slate-200 px-3 pb-3">
+              <legend className="px-1 text-sm font-semibold">{legend}</legend>
+              <div className="grid grid-cols-2 gap-2">
+                {fields.map(({ label, value, setter, min, max }) => (
+                  <label key={label} className="workbench-field">{label} (px)
+                    <input type="number" min={min} max={max} value={value} onChange={(event) => { setter(event.target.value); invalidateOutput(); }} />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ))}
+        </div>
       </div>}
 
-      {mode === 'compress' && <label className="block text-sm font-semibold">Output quality: {quality}%<input type="range" min="20" max="100" step="1" value={quality} onChange={(event) => setQuality(Number(event.target.value))} className="mt-2 block w-full" /><span className="mt-1 block text-xs font-normal text-slate-600">Quality applies to JPEG/WebP. PNG output is lossless and ignores this setting.</span></label>}
-
-      <label className="block text-sm font-semibold">Output format<select className="mt-1 block w-full rounded-lg border p-3 sm:max-w-xs" value={outputType} onChange={(event) => setOutputType(event.target.value as OutputType)}>
-        {RASTER_TYPES.map((type) => <option key={type} value={type}>{TYPE_LABELS[type]}</option>)}
-      </select></label>
-      {outputType === 'image/jpeg' && <p className="text-xs text-slate-600">JPEG does not support transparency; transparent areas will be filled with white.</p>}
-
-      {error && <p role="alert" className="text-sm font-medium text-rose-700">{error}</p>}
-      {notice && !error && <p role="status" aria-live="polite" className="text-sm text-emerald-800">{notice}</p>}
-      {busy && <p role="status" aria-live="polite" className="text-sm text-blue-800">Processing this image locally. Keep this tab open until it finishes.</p>}
-      {outputUrl && <div className="grid gap-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 sm:grid-cols-[1fr_auto] sm:items-center">
-        <div><p className="font-semibold">Preview result · {(outputBytes / 1024).toFixed(1)} KB</p>{outputDimensions && <NextImage src={outputUrl} width={outputDimensions.width} height={outputDimensions.height} unoptimized alt="Processed image preview" className="mt-3 max-h-72 max-w-full rounded-lg border bg-white object-contain" />}</div>
-        <a className="inline-flex min-h-11 items-center justify-center rounded-lg bg-blue-700 px-5 font-semibold text-white hover:bg-blue-800" href={outputUrl} download={outputName}>Download {outputName}</a>
-      </div>}
-
-      <div className="flex flex-col gap-3 border-t border-slate-100 pt-4 sm:flex-row">
-        <button type="button" onClick={() => void process()} disabled={!file || busy} className="rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">{busy ? 'Processing image…' : mode === 'compress' ? 'Compress image' : mode === 'resize' ? 'Resize image' : mode === 'crop' ? 'Crop image' : 'Convert image'}</button>
-        <button type="button" onClick={reset} disabled={!file && !error && !outputUrl} className="rounded-lg border border-slate-300 px-5 py-3 font-semibold disabled:cursor-not-allowed disabled:opacity-50">Clear</button>
+      <div className="workbench-stack border-t border-slate-100 pt-4">
+        <label className="workbench-field max-w-xs">Output format<select aria-label="Output format" value={outputType} onChange={(event) => { setOutputType(event.target.value as OutputType); invalidateOutput(); }}>
+          {RASTER_TYPES.map((type) => <option key={type} value={type}>{TYPE_LABELS[type]}</option>)}
+        </select></label>
+        {outputType === 'image/jpeg' && <p className="text-xs text-slate-600">JPEG does not support transparency; transparent areas will be filled with white.</p>}
+        {mode === 'compress' && <label className="block text-sm font-semibold">Output quality: {quality}%<input type="range" min="20" max="100" step="1" value={quality} onChange={(event) => { setQuality(Number(event.target.value)); invalidateOutput(); }} className="mt-2 block w-full" /><span className="mt-1 block text-xs font-normal text-slate-600">JPEG and WebP use this setting. PNG is lossless.</span></label>}
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <button type="button" onClick={() => void process()} disabled={!file || busy} className="button-primary">{busy ? 'Processing image…' : mode === 'compress' ? 'Compress image' : mode === 'resize' ? 'Resize image' : mode === 'crop' ? 'Crop image' : 'Convert image'}</button>
+          <button type="button" onClick={reset} disabled={!file && !error && !outputUrl} className="pilot-secondary">Clear</button>
+        </div>
       </div>
+      {error && <p role="alert" className="text-sm font-medium text-rose-700">{error}</p>}
+      {notice && !error && <p role="status" aria-live="polite" className="text-sm workbench-hint">{notice}</p>}
+      {busy && <p role="status" aria-live="polite" className="text-sm workbench-hint">Processing this image locally. Keep this tab open until it finishes.</p>}
+      {outputUrl && <div className="grid gap-4 workbench-result sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+        <div>
+          <h2 className="font-semibold">Output preview</h2>
+          {mode === 'compress' && file && <dl className="my-2 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <div><dt>Original size</dt><dd className="tabular-nums">{(file.size / 1024).toFixed(1)} KB</dd></div>
+            <div><dt>Output size</dt><dd className="tabular-nums">{(outputBytes / 1024).toFixed(1)} KB</dd></div>
+          </dl>}
+          {outputDimensions && <p className="workbench-hint">{TYPE_LABELS[outputType]} · {outputDimensions.width} × {outputDimensions.height} px{mode !== 'compress' && ` · ${(outputBytes / 1024).toFixed(1)} KB`}</p>}
+          {outputDimensions && <NextImage src={outputUrl} width={outputDimensions.width} height={outputDimensions.height} unoptimized alt="Processed image preview" className="mt-3 max-h-72 max-w-full rounded-lg border bg-white object-contain" />}
+        </div>
+        <a className="button-primary workbench-download" href={outputUrl} download={outputName}>Download {outputName}</a>
+      </div>}
+
       <p className="text-xs text-slate-600">Processing is limited to 20 MB, 20 megapixels and 12,000 pixels per edge to reduce browser memory pressure. Very large images may still be slow on low-memory devices.</p>
     </section>
   </ToolPageFrame>;

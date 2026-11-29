@@ -1,32 +1,93 @@
-import React, { useMemo, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import SiteLayout from '../components/SiteLayout';
-import { productCategories, productTools, type ProductTool } from '../lib/product-tools';
+import FeedbackForm from '../components/FeedbackForm';
+import VisitorStats from '../components/VisitorStats';
+import { categoryDetails, productCategories, productTools, type ProductTool } from '../lib/product-tools';
+
+const categories = productCategories.slice(1);
+const toolOutcomes: Record<string, string> = {
+  '/pdf/split': 'Choose how many pages go in each part.',
+  '/pdf/extract-pages': 'Save selected pages in a new PDF.',
+  '/pdf/delete-pages': 'Save a copy with selected pages removed.',
+  '/excel/csv-cleaner': 'Trim cells, remove blank rows, and deduplicate.',
+  '/excel/duplicate-rows': 'Remove repeated CSV records.',
+  '/excel/formatter': 'Change the CSV delimiter.',
+};
+
+const displayOrders: Record<string, string[]> = {
+  'PDF tools': ['/pdf/merge', '/pdf/split', '/pdf/extract-pages', '/pdf/delete-pages', '/pdf/rotate', '/pdf/jpg-to-pdf'],
+  'Excel & data': ['/excel/csv-cleaner', '/excel/duplicate-rows', '/excel/formatter', '/excel/csv-to-json', '/excel/json-to-csv'],
+};
+
+const panels = categories.map((category) => {
+  const tools = productTools.filter((tool) => tool.category === category);
+  const order = displayOrders[category];
+  if (order) {
+    const position = (href: string) => order.includes(href) ? order.indexOf(href) : order.length;
+    tools.sort((left, right) => position(left.href) - position(right.href));
+  }
+  return { category, ...categoryDetails[category as keyof typeof categoryDetails], tools };
+});
+
+function searchTools(tools: ProductTool[], query: string) {
+  if (!query) return tools;
+  const words = query.replace(/\bpdfs\b/g, 'pdf').split(' ').filter((word) => !['a', 'an', 'the'].includes(word));
+  return tools
+    .map((tool) => {
+      const title = tool.title.toLowerCase();
+      const aliases = (tool.aliases ?? '').toLowerCase();
+      const searchable = `${title} ${tool.category} ${tool.description} ${tool.keywords} ${aliases}`.toLowerCase();
+      let rank = 4;
+      if (title === query) rank = 0;
+      else if (title.startsWith(query)) rank = 1;
+      else if (words.every((word) => title.includes(word))) rank = 2;
+      else if (aliases.includes(query)) rank = 3;
+      return { tool, rank, matches: words.every((word) => searchable.includes(word)) };
+    })
+    .filter(({ matches }) => matches)
+    .sort((left, right) => left.rank - right.rank)
+    .map(({ tool }) => tool);
+}
 
 export default function GlobalHomepage() {
   const router = useRouter();
+  const searchInput = useRef<HTMLInputElement>(null);
+  const directory = useRef<HTMLElement>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [categoryOverride, setCategoryOverride] = useState<string | null>(null);
-  const [showAllTools, setShowAllTools] = useState(false);
-  const routeCategory = router.isReady && typeof router.query.category === 'string' && productCategories.includes(router.query.category)
-    ? router.query.category
+  const categoryQuery = router.query.category;
+  const activeCategory = typeof categoryQuery === 'string' && categories.includes(categoryQuery)
+    ? categoryQuery
     : 'All tools';
-  const activeCategory = categoryOverride ?? routeCategory;
-  const filteredTools = useMemo(() => productTools.filter((tool) => {
-    const matchesSearch = `${tool.title} ${tool.category} ${tool.description} ${tool.keywords}`.toLowerCase().includes(searchQuery.trim().toLowerCase());
-    return matchesSearch && (activeCategory === 'All tools' || tool.category === activeCategory);
-  }), [searchQuery, activeCategory]);
-  const featuredOrder = ['/text/word-counter', '/calculators/percentage', '/excel/csv-cleaner', '/pdf/merge', '/image/compress', '/text/json-formatter', '/calculators/discount', '/excel/csv-to-json', '/developer/uuid'];
-  const browseAll = showAllTools || Boolean(searchQuery.trim()) || activeCategory !== 'All tools';
-  const visibleTools: ProductTool[] = browseAll ? filteredTools : featuredOrder.map((href) => productTools.find((tool) => tool.href === href)).filter((tool): tool is ProductTool => tool !== undefined);
+  const query = searchQuery.trim().toLowerCase().replace(/\s+/g, ' ');
+  const visiblePanels = panels
+    .filter(({ category }) => activeCategory === 'All tools' || category === activeCategory)
+    .map((panel) => ({ ...panel, tools: searchTools(panel.tools, query) }))
+    .filter(({ tools }) => tools.length > 0);
+  const resultCount = visiblePanels.reduce((count, { tools }) => count + tools.length, 0);
+  const filtered = Boolean(query) || activeCategory !== 'All tools';
+
+  function selectCategory(category: string) {
+    if (category === activeCategory) return;
+    const nextQuery = { ...router.query };
+    delete nextQuery.category;
+    if (category !== 'All tools') nextQuery.category = category;
+    void router.push({ pathname: '/', query: nextQuery, hash: window.location.hash }, undefined, { shallow: true, scroll: false });
+  }
+
+  function browseAllTools(event: React.MouseEvent<HTMLAnchorElement>) {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    setSearchQuery('');
+    directory.current?.focus({ preventScroll: true });
+  }
 
   return (
-    <SiteLayout>
+    <SiteLayout prototype onBrowseTools={browseAllTools}>
       <Head>
         <title>PrivaTools | Free, useful browser tools</title>
-        <meta name="description" content="Free PDF, image, text, data, calculator and developer tools. No account required; tools process your input in this browser tab." />
+        <meta name="description" content="Free PDF, image, text, data, calculator and developer tools. No account required. Tools process your input in this browser tab." />
         <meta property="og:title" content="PrivaTools — useful tools, with a little more care" />
         <meta property="og:description" content="A growing collection of free, practical browser tools. No account required." />
         <meta property="og:type" content="website" />
@@ -35,68 +96,98 @@ export default function GlobalHomepage() {
         <section className="hero" aria-labelledby="hero-title">
           <div className="hero-inner">
             <div className="hero-copy">
-              <p className="hero-kicker">A useful corner of the internet</p>
               <h1 id="hero-title">Small tools.<br /><em>Big time-savers.</em></h1>
-              <p className="hero-description">Straightforward utilities for documents, images, text, data and everyday calculations. Open a tool, get what you need, and get on with your day.</p>
-              <div className="hero-actions">
-                <a href="#tools" className="button-primary">Explore the tools <span aria-hidden="true">↓</span></a>
-                <span className="hero-note">Free to use · No account required</span>
+              <p className="hero-description">Free browser tools for PDFs, images, text, data, and everyday calculations.</p>
+              <div className="hero-search" role="search" aria-label="Tool directory">
+                <label htmlFor="hero-tool-search">Search tools</label>
+                <div className="hero-search-control">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.3" stroke="currentColor" strokeWidth="1.8"/><path d="m15.5 15.5 4.2 4.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
+                  <input ref={searchInput} id="hero-tool-search" type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="“merge PDFs” or “clean a CSV”" />
+                  {searchQuery && <button type="button" className="hero-search-clear" aria-label="Clear search" onClick={() => { setSearchQuery(''); searchInput.current?.focus(); }}>Clear</button>}
+                </div>
               </div>
+              <p className="hero-actions">
+                <Link href="/#tools" className="hero-browse" onClick={browseAllTools}>Browse all tools</Link>
+                <span className="hero-note">Free to use. No account required.</span>
+              </p>
             </div>
-            <div className="hero-art" aria-hidden="true">
-              <div className="hero-orbit" />
-              <div className="hero-tile small-one">Aa</div>
-              <div className="hero-tile small-two">%</div>
-              <div className="hero-tile small-three">▤</div>
-              <div className="hero-tile main">✳</div>
-            </div>
+            <nav className="pilot-shortcuts" aria-label="Quick access">
+              <h2>Quick access</h2>
+              <Link href="/pdf/merge"><span aria-hidden="true">▤</span>Merge PDFs</Link>
+              <Link href="/text/word-counter"><span aria-hidden="true">Aa</span>Count words</Link>
+              <Link href="/text/json-formatter"><span aria-hidden="true">{'{}'}</span>Format JSON</Link>
+              <Link href="/calculators/bmi"><span aria-hidden="true">↕</span>Calculate adult BMI</Link>
+            </nav>
           </div>
         </section>
 
-        <section id="tools" className="tool-discovery" aria-labelledby="tools-heading">
-          <div className="section-heading">
-            <div><p className="eyebrow">The toolkit</p><h2 id="tools-heading">What can we help with?</h2></div>
-            <p>Explore {productTools.length} focused browser tools. Search by a tool name, task or category.</p>
-          </div>
-          <label className="tool-search">
-            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.3" stroke="currentColor" strokeWidth="1.8"/><path d="m15.5 15.5 4.2 4.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
-            <input aria-label="Search available tools" type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="Search tools, tasks or categories" />
-            {searchQuery && <button type="button" className="search-clear" aria-label="Clear search" onClick={() => setSearchQuery('')}>Clear</button>}
-          </label>
-          <div className="category-tabs" role="group" aria-label="Filter tools by category">
-            {productCategories.map((category) => <button key={category} type="button" className="category-tab" aria-pressed={activeCategory === category} onClick={() => setCategoryOverride(category)}>{category}</button>)}
-          </div>
-          <div className="tools-grid" aria-live="polite">
-            {visibleTools.map((tool) => (
-              <Link key={tool.href} href={tool.href} className="tool-card">
-                <div className="tool-card-top"><span className="tool-icon" aria-hidden="true">{tool.icon}</span><span className="tool-category">{tool.category}</span></div>
-                <h3>{tool.title}</h3>
-                <p>{tool.description}</p>
-                <span className="tool-card-action"><span>{tool.action}</span><span aria-hidden="true">↗</span></span>
-              </Link>
-            ))}
-            {filteredTools.length === 0 && <div className="empty-state" role="status"><strong>No matching tools yet.</strong><p>Try another word or clear the search to see everything available.</p>{searchQuery && <button type="button" className="search-clear" onClick={() => { setSearchQuery(''); setCategoryOverride('All tools'); }}>Clear search and filters</button>}</div>}
-          </div>
-          {!browseAll && filteredTools.length > 0 && <button type="button" className="button-primary mt-6" onClick={() => setShowAllTools(true)}>Show all {productTools.length} tools</button>}
-        </section>
-
-        <section id="about" className="about-section" aria-labelledby="about-heading">
-          <div className="about-inner">
-            <div className="about-intro"><p className="eyebrow">A simpler way to get it done</p><h2 id="about-heading">Useful first. Thoughtful by default.</h2><p>PrivaTools brings small, everyday utilities together in one place. Use them without an account, and keep your work moving.</p></div>
-            <div className="principles-grid">
-              <article className="principle-card"><span>01 / OPEN</span><h3>Free to use</h3><p>The available tools have no subscription, paid tier or account requirement.</p></article>
-              <article className="principle-card"><span>02 / SIMPLE</span><h3>Made for one task</h3><p>Each utility focuses on a clear job, with controls and results kept close together.</p></article>
-              <article className="principle-card"><span>03 / MINDFUL</span><h3>Browser-based tools</h3><p>Current tools process inputs in the browser page or a same-origin worker. See our <Link href="/privacy" className="inline-link">privacy notes</Link> for the limits of that statement.</p></article>
+        <div className="home-content">
+          <section ref={directory} id="tools" tabIndex={-1} className="tool-discovery" aria-labelledby="tools-heading">
+            <div className="directory-heading">
+              <h2 id="tools-heading">Browse tools</h2>
+              <p className="catalog-result-count" role="status">
+                {filtered ? `${resultCount} ${resultCount === 1 ? 'tool' : 'tools'} found` : `${productTools.length} tools`}
+              </p>
             </div>
-          </div>
-        </section>
+            <div className="category-tabs" role="group" aria-label="Filter tools by category">
+              {productCategories.map((category) => <button key={category} type="button" className="category-tab" aria-pressed={activeCategory === category} onClick={() => selectCategory(category)}>{category}</button>)}
+            </div>
+            <div className="tools-grid" data-single-category={activeCategory !== 'All tools'}>
+              {visiblePanels.map(({ category, icon, intro, tools }) => (
+                <section key={category} className="category-panel content-card">
+                  <div className="category-panel-heading">
+                    <div className="category-title">
+                      <span className="category-icon" aria-hidden="true">{icon}</span>
+                      <h3>{category}</h3>
+                      <span className="category-count">{tools.length} {tools.length === 1 ? 'tool' : 'tools'}</span>
+                    </div>
+                    <p>{intro}</p>
+                  </div>
+                  <ul className="tool-list" role="list">
+                    {tools.map((tool) => (
+                      <li key={tool.href}>
+                        <Link href={tool.href} className="tool-row">
+                          <span>
+                            <span className="tool-name">{tool.title}</span>
+                            {toolOutcomes[tool.href] && <span className="tool-outcome">{toolOutcomes[tool.href]}</span>}
+                          </span>
+                          <span className="tool-arrow" aria-hidden="true">→</span>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+              {resultCount === 0 && (
+                <div className="empty-state">
+                  <strong>No matching tools yet.</strong>
+                  <p>Try another word or clear your search and filters.</p>
+                  <button type="button" className="search-clear" onClick={() => {
+                    setSearchQuery('');
+                    selectCategory('All tools');
+                    searchInput.current?.focus();
+                  }}>Clear search and filters</button>
+                </div>
+              )}
+            </div>
+          </section>
 
-        <section className="faq-section" aria-labelledby="faq-heading">
-          <p className="eyebrow">A few answers</p><h2 id="faq-heading">Good to know</h2>
-          <details><summary>Are the tools free to use?</summary><p>Yes. The tools currently listed on PrivaTools are free to use, with no account or subscription required.</p></details>
-          <details><summary>Does PrivaTools store my work?</summary><p>The reviewed tool code does not save a processing history or send documents to a PrivaTools processing service. Hosting and browser network behavior have not been independently verified; read the <Link href="/privacy" className="inline-link">privacy policy</Link> for details.</p></details>
-          <details><summary>What tools are available?</summary><p>Browse all {productTools.length} available PDF, image, text, spreadsheet, calculator and developer tools, or filter by task above. Each listed card opens an implemented tool.</p></details>
-        </section>
+          <aside className="home-sidebar" aria-label="About, frequently asked questions, feedback, and visitor statistics">
+            <section id="about" tabIndex={-1} className="about-section content-card" aria-labelledby="about-heading">
+              <h2 id="about-heading">About PrivaTools</h2>
+              <p>PrivaTools brings together {productTools.length} free browser tools for files, text, data, and everyday calculations. Choose a tool and review the result before copying or downloading it. No account is required.</p>
+              <Link href="/privacy" className="inline-link">Read the privacy policy</Link>
+            </section>
+            <section className="faq-section content-card" aria-labelledby="faq-heading">
+              <h2 id="faq-heading">Good to know</h2>
+              <details><summary>Are the tools free?</summary><p>Yes. All {productTools.length} tools are free to use without an account or subscription.</p></details>
+              <details><summary>Where are my inputs processed?</summary><p>Tools process inputs in this browser page or a worker loaded from PrivaTools.</p></details>
+              <details><summary>What happens to my inputs?</summary><p>Inputs stay in the tool’s memory while you work. Clear the tool or leave its page to discard them.</p></details>
+            </section>
+            <FeedbackForm />
+            <VisitorStats />
+          </aside>
+        </div>
       </main>
     </SiteLayout>
   );

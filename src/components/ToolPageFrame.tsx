@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import Head from 'next/head';
+import { categoryLandingPages } from '../lib/product-tools';
 
 type ToolPageFrameProps = {
   title: string;
@@ -15,6 +16,7 @@ type ToolPageFrameProps = {
 };
 
 export default function ToolPageFrame({ title, category, description, icon, instructions, relatedHref, relatedTitle, faqs, children }: ToolPageFrameProps) {
+  const categoryPage = categoryLandingPages.find(({ title }) => title === category);
   return (
     <>
     <Head>
@@ -24,7 +26,7 @@ export default function ToolPageFrame({ title, category, description, icon, inst
     </Head>
     <main id="main-content" tabIndex={-1} className="tool-page">
       <nav aria-label="Breadcrumb" className="breadcrumb">
-        <Link href="/">Home</Link><span aria-hidden="true">/</span><span>{category}</span><span aria-hidden="true">/</span><span aria-current="page">{title}</span>
+        <Link href="/">Home</Link><span aria-hidden="true">/</span>{categoryPage ? <Link href={categoryPage.href}>{category}</Link> : <span>{category}</span>}<span aria-hidden="true">/</span><span aria-current="page">{title}</span>
       </nav>
       <header className="tool-heading">
         <span className="tool-icon-large" aria-hidden="true">{icon}</span>

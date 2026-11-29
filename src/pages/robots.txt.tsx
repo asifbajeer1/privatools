@@ -1,17 +1,15 @@
 import type { GetServerSideProps } from 'next';
+import { buildRobotsTxt, resolveSiteUrl } from '../lib/site-url';
 
 export const getServerSideProps: GetServerSideProps = async ({ res }) => {
-  const deploymentUrl = process.env.URL;
-  const lines = ['User-agent: *', 'Allow: /'];
-
-  if (deploymentUrl && URL.canParse(deploymentUrl)) {
-    const siteUrl = new URL(deploymentUrl);
-    if (siteUrl.protocol === 'https:') lines.push(`Sitemap: ${siteUrl.origin}/sitemap.xml`);
-  }
-
   res.setHeader('Content-Type', 'text/plain; charset=utf-8');
   res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=3600');
-  res.end(`${lines.join('\n')}\n`);
+  const siteUrl = process.env.PRIVATOOLS_PREVIEW_BUILD === '1' ? null : resolveSiteUrl({
+    SITE_URL: process.env.SITE_URL,
+    URL: process.env.URL,
+  });
+  res.end(buildRobotsTxt(siteUrl));
+
   return { props: {} };
 };
 

@@ -36,3 +36,11 @@ test('counts lines across newline formats and preserves trailing blank lines', (
   assert.equal(countLines('\n'), 2);
   assert.equal(countLines('  '), 1);
 });
+
+test('handles CR and CRLF paragraphs, abbreviations, and decimals', () => {
+  assert.equal(countParagraphs('One\r\rTwo'), 2);
+  assert.equal(countParagraphs('One\r\nTwo'), 1);
+  assert.equal(countParagraphs('One\r\n \r\nTwo'), 2);
+  assert.equal(countSentences('Dr. Rao paid 3.50 dollars.'), 1);
+  assert.equal(countSentences('Dr. Rao paid 3.50 dollars. She left.'), 2);
+});

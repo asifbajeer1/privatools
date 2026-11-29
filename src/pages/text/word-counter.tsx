@@ -125,7 +125,7 @@ export default function WordCounterTool() {
   const { characters, charactersNoSpaces, lines, paragraphs, readingTime, sentences, words } = visibleMetrics;
 
   return (
-    <SiteLayout footerNote="Text processing runs in your browser tab.">
+    <SiteLayout prototype footerNote="Text processing runs in your browser tab.">
       <Head>
         <title>Word & Character Counter | PrivaTools</title>
         <meta name="description" content="Count words, characters, lines, sentences, and paragraphs in real time. Processed instantly in your browser." />
@@ -135,9 +135,29 @@ export default function WordCounterTool() {
         <LocalProcessingNote>Text statistics are calculated in this browser tab. Hosting and browser network behavior have not been independently verified.</LocalProcessingNote>
 
         {/* Main Tool Functional Interface Card */}
-        <div className="tool-interface space-y-6">
+        <div className="tool-interface pilot-word space-y-6">
+          {/* Textarea Input */}
+          <div className="pilot-word-editor">
+            <label htmlFor="source-text" className="block text-sm font-medium text-slate-700 mb-2">
+              Paste or type your text below:
+            </label>
+            <textarea
+              id="source-text"
+              rows={8}
+              value={text}
+              onChange={(e) => {
+                setCopyStatus('');
+                setText(e.target.value);
+              }}
+              aria-describedby="source-text-help"
+              placeholder="Start typing or paste your content here..."
+              className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none transition text-sm text-slate-800 resize-y"
+            />
+            <p id="source-text-help" className="mt-2 text-xs text-slate-600">Text stays in this browser tab. Large text is counted in a background worker when available; there is no fixed text-length limit.</p>
+          </div>
+
           {/* Statistics Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-4" aria-live="polite" aria-atomic="false" aria-busy={Boolean(visibleMetricsStatus)}>
+            <div className="pilot-word-stats grid" aria-live="polite" aria-atomic="false" aria-busy={Boolean(visibleMetricsStatus)}>
             <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center">
               <span className="block text-2xl sm:text-3xl font-extrabold text-blue-600">{words}</span>
               <span className="text-xs uppercase tracking-wider text-slate-500 font-semibold">Words</span>
@@ -158,26 +178,6 @@ export default function WordCounterTool() {
               <span className="block text-2xl sm:text-3xl font-extrabold text-slate-800">{readingTime} min</span>
               <span className="text-xs uppercase tracking-wider text-slate-500 font-semibold">Read Time</span>
             </div>
-          </div>
-
-          {/* Textarea Input */}
-          <div>
-            <label htmlFor="source-text" className="block text-sm font-medium text-slate-700 mb-2">
-              Paste or type your text below:
-            </label>
-            <textarea
-              id="source-text"
-              rows={8}
-              value={text}
-              onChange={(e) => {
-                setCopyStatus('');
-                setText(e.target.value);
-              }}
-              aria-describedby="source-text-help"
-              placeholder="Start typing or paste your content here..."
-              className="w-full px-4 py-3 border border-slate-300 rounded-xl focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none transition text-sm text-slate-800 resize-y"
-            />
-            <p id="source-text-help" className="mt-2 text-xs text-slate-600">Text stays in this browser tab. Large text is counted in a background worker when available; there is no fixed text-length limit.</p>
           </div>
 
           {/* Action Buttons & Secondary Stats */}

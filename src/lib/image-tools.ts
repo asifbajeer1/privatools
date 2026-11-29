@@ -17,6 +17,17 @@ export function validateImageFile(file: Pick<File, 'size' | 'type'>): string | n
   return null;
 }
 
+export const PNG_HEADER_BYTES = 24;
+
+// Only a PNG signature followed by the mandatory IHDR chunk supplies dimensions.
+export function readPngDimensions(header: ArrayBuffer): { width: number; height: number } | null {
+  if (header.byteLength < PNG_HEADER_BYTES) return null;
+  const view = new DataView(header);
+  if (view.getUint32(0) !== 0x89504e47 || view.getUint32(4) !== 0x0d0a1a0a
+    || view.getUint32(8) !== 13 || view.getUint32(12) !== 0x49484452) return null;
+  return { width: view.getUint32(16), height: view.getUint32(20) };
+}
+
 export function validateImageDimensions(width: number, height: number): string | null {
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1) {
     return 'The image dimensions could not be read.';

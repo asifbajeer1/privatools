@@ -7,6 +7,7 @@ import {
   IMAGE_MAX_PIXELS,
   isSupportedRasterType,
   validateImageDimensions,
+  readPngDimensions,
   validateImageFile,
 } from '../src/lib/image-tools.ts';
 
@@ -44,4 +45,21 @@ test('uses accurate output extensions', () => {
   assert.equal(extensionForType('image/jpeg'), 'jpg');
   assert.equal(extensionForType('image/png'), 'png');
   assert.equal(extensionForType('image/webp'), 'webp');
+});
+
+test('reads PNG dimensions from IHDR without passing the image to a decoder', () => {
+  const header = new ArrayBuffer(24);
+  const view = new DataView(header);
+  view.setUint32(0, 0x89504e47);
+  view.setUint32(4, 0x0d0a1a0a);
+  view.setUint32(8, 13);
+  view.setUint32(12, 0x49484452);
+  view.setUint32(16, 12001);
+  view.setUint32(20, 12000);
+  const dimensions = readPngDimensions(header);
+  assert.deepEqual(dimensions, { width: 12001, height: 12000 });
+  assert.match(validateImageDimensions(dimensions.width, dimensions.height), /too large/);
+  assert.equal(readPngDimensions(header.slice(0, 23)), null);
+  view.setUint32(12, 0);
+  assert.equal(readPngDimensions(header), null);
 });
