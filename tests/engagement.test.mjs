@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { test } from 'node:test';
 import {
-  acceptsJson, allowAttempt, engagementConfig, keyedDigest, looksAutomated, mailConfig,
-  parseFeedback, readVisitorStats, recordVisitor, sendFeedback,
+  acceptsJson, allowAttempt, engagementConfig, keyedDigest, looksAutomated,
+  parseFeedback, readVisitorStats, recordVisitor,
 } from '../src/lib/server/engagement.ts';
 
 function database() {
@@ -79,26 +79,4 @@ test('feedback rejects honeypot hits, invalid categories, oversized text and uns
     { category: 'Unknown' }, { website: 'spam' }, { message: '  ' }, { message: 'a'.repeat(2001) },
     { email: 'person@example.test\r\nBcc: other@example.test' }, { email: 'not an email' }, { requestId: 'bad' },
   ]) assert.equal(parseFeedback({ ...sample, ...overrides }), null);
-  assert.equal(mailConfig({ FEEDBACK_TO: 'inbox@example.test' }), null);
-});
-
-test('Resend acceptance requires a message ID and forwards only allowed fields', async () => {
-  const config = mailConfig({ RESEND_API_KEY: 'fake', FEEDBACK_FROM: 'sender@example.test', FEEDBACK_TO: 'inbox@example.test' });
-  const feedback = parseFeedback({ ...sample, uploadedFile: 'must not be sent', to: 'untrusted@example.test' });
-  assert.equal(await sendFeedback(config, feedback, async (url, options) => {
-    assert.equal(url, 'https://api.resend.com/emails');
-    assert.equal(options.redirect, 'manual');
-    assert.equal(options.headers['Idempotency-Key'], `privatools-feedback/${sample.requestId}`);
-    assert.deepEqual(JSON.parse(options.body), {
-      to: ['inbox@example.test'], from: 'sender@example.test', subject: 'PrivaTools feedback: Suggestion',
-      text: 'Add an example.', reply_to: 'visitor@example.test',
-    });
-    return Response.json({ id: 'simulated-acceptance' });
-  }), true);
-  assert.equal(await sendFeedback(config, feedback, async () => Response.json({ error: 'denied' }, { status: 403 })), false);
-  assert.equal(await sendFeedback(config, feedback, async () => Response.redirect('https://other.example.test')), false);
-  assert.equal(await sendFeedback(config, { ...feedback, email: '' }, async (_url, options) => {
-    assert.equal('reply_to' in JSON.parse(options.body), false);
-    return Response.json({});
-  }), false);
 });

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { productTools, categoryLandingPages } from '../lib/product-tools';
 import { feedbackEmailLimit, feedbackMessageLimit, feedbackTypes } from '../lib/engagement';
 
 const unavailable = 'Feedback submission is currently unavailable.';
@@ -8,7 +9,7 @@ const sendFailed = 'We couldn’t send your feedback. Please try again.';
 export default function FeedbackForm() {
   const [available, setAvailable] = useState(false);
   const [sending, setSending] = useState(false);
-  const [status, setStatus] = useState(unavailable);
+  const [status, setStatus] = useState('Checking feedback availability…');
   const pending = useRef<{ payload: string; id: string } | null>(null);
 
   useEffect(() => {
@@ -20,9 +21,11 @@ export default function FeedbackForm() {
           && typeof crypto.randomUUID === 'function') {
           setAvailable(true);
           setStatus('');
+        } else if (!request.signal.aborted) {
+          setStatus(unavailable);
         }
       })
-      .catch(() => {});
+      .catch(() => { if (!request.signal.aborted) setStatus(unavailable); });
     return () => request.abort();
   }, []);
 
@@ -31,10 +34,14 @@ export default function FeedbackForm() {
     if (!available || sending) return;
     const form = event.currentTarget;
     const data = new FormData(form);
+    const { pathname, search } = window.location;
+    const linkedPage = pathname === '/contact' ? new URLSearchParams(search).get('page') : null;
+    const pagePath = [...productTools, ...categoryLandingPages].find(({ href }) => href === linkedPage)?.href || pathname;
     const fields = {
       category: String(data.get('category') ?? ''),
       message: String(data.get('message') ?? '').trim(),
       email: String(data.get('email') ?? '').trim(),
+      pagePath,
       website: String(data.get('website') ?? ''),
     };
     if (!fields.message) {
@@ -58,7 +65,9 @@ export default function FeedbackForm() {
       if (result && typeof result === 'object' && 'status' in result && result.status === 'accepted') {
         form.reset();
         pending.current = null;
-        setStatus('Thank you! Your feedback has been sent.');
+        setStatus('reference' in result && typeof result.reference === 'string'
+          ? `Thank you! Your feedback has been sent. Reference ${result.reference}.`
+          : 'Thank you! Your feedback has been sent.');
       } else if (response.status === 429) {
         setStatus('Too many attempts. Wait and try again later.');
       } else if (response.status === 400) {

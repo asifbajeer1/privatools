@@ -17,9 +17,10 @@ export type EngagementEnvironment = {
   PRIVATOOLS_DB?: EngagementDatabase;
   SITE_URL?: string;
   PRIVATOOLS_HMAC_KEY?: string;
-  RESEND_API_KEY?: string;
-  FEEDBACK_FROM?: string;
-  FEEDBACK_TO?: string;
+  FEEDBACK_ENABLED?: string;
+  FEEDBACK_DB?: EngagementDatabase;
+  FEEDBACK_HMAC_KEY?: string;
+
 };
 
 export const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -92,13 +93,6 @@ function validEmail(value: string) {
     && value.indexOf('@') <= 64;
 }
 
-export function mailConfig(env: EngagementEnvironment) {
-  const apiKey = env.RESEND_API_KEY?.trim();
-  const from = env.FEEDBACK_FROM?.trim();
-  const to = env.FEEDBACK_TO?.trim();
-  return apiKey && from && to && validEmail(from) && validEmail(to) ? { apiKey, from, to } : null;
-}
-
 export function parseFeedback(body: unknown) {
   if (!body || typeof body !== 'object') return null;
   const { category, message, email, website, requestId } = body as Record<string, unknown>;
@@ -109,31 +103,4 @@ export function parseFeedback(body: unknown) {
     || website !== '' || typeof requestId !== 'string' || !uuidPattern.test(requestId)
   ) return null;
   return { category, message: message.trim(), email, requestId };
-}
-
-export async function sendFeedback(
-  config: NonNullable<ReturnType<typeof mailConfig>>,
-  feedback: NonNullable<ReturnType<typeof parseFeedback>>,
-  fetchEmail = fetch,
-) {
-  const response = await fetchEmail('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${config.apiKey}`,
-      'Content-Type': 'application/json',
-      'Idempotency-Key': `privatools-feedback/${feedback.requestId}`,
-    },
-    body: JSON.stringify({
-      from: config.from,
-      to: [config.to],
-      subject: `PrivaTools feedback: ${feedback.category || 'General feedback'}`,
-      text: feedback.message,
-      ...(feedback.email && { reply_to: feedback.email }),
-    }),
-    redirect: 'manual',
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!response.ok) return false;
-  const result: unknown = await response.json();
-  return !!(result && typeof result === 'object' && 'id' in result && typeof result.id === 'string' && result.id.trim());
 }
