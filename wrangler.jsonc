@@ -1,14 +1,13 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "privatools",
-  "workers_dev": false,
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-11-20",
   "compatibility_flags": [
     "nodejs_compat"
   ],
   "vars": {
-    "SITE_URL": "https://www.privatools.click",
+    "SITE_URL": "https://privatools.click",
     "FEEDBACK_ENABLED": "1"
   },
   "assets": {

@@ -44,3 +44,5 @@ The production feedback tail captured a tagged readiness invocation with outcome
 - Production feedback, consent-managed ads, cutover redirects, post-activation smoke tests and Google field data require the release and owner actions in the runbook.
 
 The public search sample returned no results for the brand plus domain or a site-restricted query. It offers a discovery signal. Use Search Console to determine indexed URL counts, canonical selection and search impressions.
+
+The owner subsequently chose to retain the apex as canonical. The www candidate and cutover plan above are historical. The current [release runbook](production-release.md) documents the apex release.

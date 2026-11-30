@@ -106,7 +106,7 @@ npm run cf:preview:check
 The production canonical origin is `https://privatools.click`. Build the release candidate and check the bundle locally:
 
 ```bash
-SITE_URL=https://www.privatools.click PRIVATOOLS_PREVIEW=0 npm run cf:build -- --config wrangler.jsonc
+SITE_URL=https://privatools.click PRIVATOOLS_PREVIEW=0 npm run cf:build -- --config wrangler.jsonc
 npx wrangler versions upload --config wrangler.jsonc --dry-run
 ```
 
