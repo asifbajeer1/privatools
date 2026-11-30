@@ -106,13 +106,13 @@ npm run cf:preview:check
 The production canonical origin is `https://privatools.click`. Build the release candidate and check the bundle locally:
 
 ```bash
-SITE_URL=https://privatools.click PRIVATOOLS_PREVIEW=0 npm run cf:build -- --config wrangler.jsonc
+SITE_URL=https://www.privatools.click PRIVATOOLS_PREVIEW=0 npm run cf:build -- --config wrangler.jsonc
 npx wrangler versions upload --config wrangler.jsonc --dry-run
 ```
 
-The production config sets the non-secret `SITE_URL` Worker variable. The build-time value supplies canonical tags, `robots.txt`, and the sitemap. After approval, record the active production version for rollback, upload the approved bundle with `npx wrangler versions upload --config wrangler.jsonc`, and activate it with `npx wrangler versions deploy --config wrangler.jsonc <new-version-id>@100%`. The version commands target the existing `privatools` Worker. Its custom domain is managed in Cloudflare.
+The production config sets the non-secret `SITE_URL` Worker variable. The build-time value supplies canonical tags, `robots.txt`, and the sitemap. Follow the [controlled release runbook](docs/production-release.md) to verify the GitHub-connected upload-only workflow, record the active version, and obtain approval for the domain and production activation.
 
-The preview build adds `X-Robots-Tag: noindex`. It targets the `privatools-preview` Worker and its `WORKER_SELF_REFERENCE`, uses the account's workers.dev hostname, and disables per-version Preview URLs. It intentionally declares no D1 database or feedback-mail credentials, so visitor recording and feedback delivery remain unavailable there. Keep Cloudflare Access enabled for the preview.
+The preview build adds `X-Robots-Tag: noindex`. It targets the `privatools-preview` Worker and its `WORKER_SELF_REFERENCE`, uses the account's workers.dev hostname, and disables per-version Preview URLs. It intentionally declares no D1 bindings or feedback secret, so visitor recording and feedback storage remain unavailable there. Keep Cloudflare Access enabled for the preview.
 
 `netlify.toml` remains as a temporary compatibility/fallback option. Account access and live Netlify deployment are unverified, and the existence of `netlify.toml` does not make Netlify an active deployment target.
 
@@ -131,33 +131,14 @@ The utility interfaces are intended to process user-entered content in the brows
 
 ## Visitor counting and feedback
 
-Both endpoints use request-scoped Cloudflare Worker bindings. They report unavailable in a plain Next.js preview and in a Worker without the required configuration.
+Both endpoints use request-scoped Cloudflare bindings. Visitor counting uses `PRIVATOOLS_DB` and `PRIVATOOLS_HMAC_KEY`. Feedback uses a separate `FEEDBACK_DB` binding, `FEEDBACK_HMAC_KEY` secret and `FEEDBACK_ENABLED=1`. Each service requires the intended HTTPS `SITE_URL`. Keep database bindings separate across isolated test environments and production.
 
-1. Create a dedicated Cloudflare D1 database for the intended environment. Add its real binding to the Wrangler configuration for that environment:
-   ```jsonc
-   "d1_databases": [
-     {
-       "binding": "PRIVATOOLS_DB",
-       "database_name": "<your D1 database name>",
-       "database_id": "<your D1 database ID>"
-     }
-   ]
-   ```
-2. Apply the checked-in migration to that database before enabling the Worker. Use `npx wrangler d1 migrations apply PRIVATOOLS_DB --local` for local preview. After provisioning and approval, use the same command with `--remote` for the intended remote environment.
-3. Set `SITE_URL` to the actual HTTPS site origin and set `PRIVATOOLS_HMAC_KEY` to a stable, high-entropy secret of at least 32 characters. Use Worker secrets for real values and an ignored `.dev.vars` file for local-only values. Keep environments on separate databases and secrets. Rotating the key breaks deduplication against older records. Clear the visitor table when deliberately starting a new measurement period with a new key.
-4. To enable feedback, verify a sender domain in Resend, create a send-only key, and set the Worker variables `RESEND_API_KEY`, `FEEDBACK_FROM` and `FEEDBACK_TO`. Both addresses are single mailbox addresses without display names. Set the recipient to the approved feedback inbox. Configure and test with harmless content in an authorized environment before enabling public delivery.
-5. Keep the APIs behind the Cloudflare edge, where `CF-Connecting-IP` is set by Cloudflare. Keep request bodies and headers out of Worker observability logs. A plain Next.js deployment or the Netlify fallback does not enable either service.
+See the [release runbook](docs/production-release.md) for D1 provisioning, migrations, owner review, retention, Google setup and rollout. Plain Next.js builds do not expose these services without Cloudflare bindings.
 
-`/api/visitors` starts at the first opted-in measurement. The totals count browser identifiers, so different devices and cleared browser storage can create different visitors. A visit means one opted-in browser was active during that UTC day. The application stores keyed identifier digests and dates, and returns only counts, first measurement day and recording availability. Known bot user agents and GPC are excluded. A first-party choice on the homepage is required before any visit is sent.
-
-`/api/feedback` submits plain-text mail to Resend and treats a successful response with a message ID as acceptance. Inbox delivery and bounces require a separate check in Resend. The application keeps neither the message nor the reply address in D1. The provider and mailbox apply their own retention policies. Rate limits use hourly buckets with four attempts per network address and 60 attempts overall for feedback. Visitor writes also have a per-address hourly limit. Old rate buckets for a scope are removed when that scope next receives a request. Use regular database maintenance to purge expired buckets if traffic is infrequent. Removing the browser's opt-in stops future recording from that browser and preserves previously counted totals.
-
-The repository does not contain a configured inbox, production database ID or live mail credentials.
-
-Verify the Worker and its API routes locally with persistent test D1 storage and a simulated mail provider. The integration test intercepts all outbound requests and sends no email:
+Verify the Worker and its API routes locally with isolated test D1 databases:
 
 ```bash
 npm run cf:build
-npx wrangler deploy --dry-run --outdir /tmp/privatools-worker
+npx wrangler versions upload --dry-run --outdir /tmp/privatools-worker
 node tests/worker-engagement.mjs /tmp/privatools-worker/worker.js
 ```
