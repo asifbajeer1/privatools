@@ -9,7 +9,7 @@ export default function CategoryLandingPage({ name }: { name: keyof typeof categ
   return (
     <SiteLayout>
       <Head>
-        <title>{name} | PrivaTools</title>
+        <title>{`${name} | PrivaTools`}</title>
         <meta name="description" content={category.intro} />
       </Head>
       <main id="main-content" className="info-page" tabIndex={-1}>

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import VisitorRecorder from './VisitorRecorder';
-import { categoryLandingPages } from '../lib/product-tools';
+import { categoryLandingPages, productTools } from '../lib/product-tools';
 import { buildCanonicalUrl } from '../lib/site-url';
 
 type SiteLayoutProps = { children: React.ReactNode; footerNote?: string; prototype?: boolean; onBrowseTools?: React.MouseEventHandler<HTMLAnchorElement> };
@@ -38,7 +38,7 @@ export function SiteHeader({ onBrowseTools }: Pick<SiteLayoutProps, "onBrowseToo
         <Brand />
         <nav className="desktop-nav" aria-label="Main navigation">
           <Link onClick={onBrowseTools} href="/#tools">Browse tools</Link>
-          <Link href="/#about">About</Link>
+          <Link href="/about">About</Link>
           <Link href="/privacy">Privacy</Link>
         </nav>
         <button
@@ -56,7 +56,7 @@ export function SiteHeader({ onBrowseTools }: Pick<SiteLayoutProps, "onBrowseToo
       {menuOpen && (
         <nav id="mobile-navigation" className="mobile-nav" aria-label="Mobile navigation">
           <Link onClick={(event) => { closeMenu(); onBrowseTools?.(event); }} href="/#tools">Browse tools</Link>
-          <Link onClick={closeMenu} href="/#about">About PrivaTools</Link>
+          <Link onClick={closeMenu} href="/about">About PrivaTools</Link>
           <Link onClick={closeMenu} href="/privacy">Privacy policy</Link>
           <Link onClick={closeMenu} href="/terms">Terms of use</Link>
         </nav>
@@ -65,7 +65,7 @@ export function SiteHeader({ onBrowseTools }: Pick<SiteLayoutProps, "onBrowseToo
   );
 }
 
-export function SiteFooter({ note = 'Useful tools, with a little more care.' }: { note?: string }) {
+export function SiteFooter({ note = 'Useful tools, with a little more care.', feedbackPath }: { note?: string; feedbackPath?: string }) {
   return (
     <footer className="site-footer">
       <div className="footer-main">
@@ -84,9 +84,10 @@ export function SiteFooter({ note = 'Useful tools, with a little more care.' }: 
         </div>
         <div className="footer-column">
           <h2>PrivaTools</h2>
-          <Link href="/#about">About</Link>
+          <Link href="/about">About</Link>
           <Link href="/privacy">Privacy policy</Link>
           <Link href="/terms">Terms of use</Link>
+          <Link href={feedbackPath ? { pathname: "/contact", query: { page: feedbackPath } } : "/contact"}>Contact</Link>
         </div>
       </div>
       <div className="footer-bottom">
@@ -104,18 +105,45 @@ export default function SiteLayout({ children, footerNote, prototype, onBrowseTo
     ? null
     : buildCanonicalUrl(routePath, { SITE_URL: process.env.SITE_URL });
 
+  const tool = productTools.find(({ href }) => href === routePath);
+  const category = categoryLandingPages.find(({ href }) => href === routePath);
+  const info = {
+    '/about': { title: 'About PrivaTools', description: 'Learn who makes PrivaTools and how its free browser tools handle files and text.' },
+    '/contact': { title: 'Contact PrivaTools', description: 'Report a problem, suggest an improvement or ask about a PrivaTools utility.' },
+    '/privacy': { title: 'Privacy Policy', description: 'Learn how PrivaTools handles tool input and the feedback you choose to send.' },
+    '/terms': { title: 'Terms of Use', description: 'Read the terms for using PrivaTools browser utilities.' },
+  }[routePath];
+  const social = tool || info || (category && {
+    title: category.title,
+    description: category.intro,
+  });
+  const origin = canonicalUrl && new URL(canonicalUrl).origin;
+  const homepageData = routePath === '/' && origin ? {
+    '@context': 'https://schema.org',
+    '@graph': [
+      { '@type': 'Organization', '@id': `${origin}/#organization`, name: 'PrivaTools', url: `${origin}/`, logo: `${origin}/favicon.svg` },
+      { '@type': 'WebSite', '@id': `${origin}/#website`, name: 'PrivaTools', url: `${origin}/`, publisher: { '@id': `${origin}/#organization` } },
+    ],
+  } : null;
+
   return (
     <div className={prototype ? "site-shell pilot-shell" : "site-shell"}>
       <VisitorRecorder />
       <Head>
         <meta property="og:site_name" content="PrivaTools" />
+        <meta property="og:type" content="website" />
         <meta name="twitter:card" content="summary" />
         {canonicalUrl && <link key="canonical" rel="canonical" href={canonicalUrl} />}
+        {canonicalUrl && <meta property="og:url" content={canonicalUrl} />}
+        {social && <meta property="og:title" content={`${social.title} | PrivaTools`} />}
+        {social && <meta property="og:description" content={social.description} />}
+        {homepageData && <script key="site-schema" type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(homepageData).replace(/</g, '\\u003c') }} />}
+        {routePath === '/' && process.env.ADSENSE_PUBLISHER_ID && <meta name="google-adsense-account" content={process.env.ADSENSE_PUBLISHER_ID} />}
       </Head>
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <SiteHeader onBrowseTools={onBrowseTools} />
       {children}
-      <SiteFooter note={footerNote} />
+      <SiteFooter note={footerNote} feedbackPath={tool?.href || category?.href} />
     </div>
   );
 }

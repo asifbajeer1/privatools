@@ -50,9 +50,9 @@ test('robots omit the sitemap reference unless a valid HTTPS URL is configured',
 
 test('sitemap includes all 29 tools, six category pages, homepage, privacy and terms', () => {
   const routes = getSitemapRoutes();
-  assert.equal(routes.length, 38);
+  assert.equal(routes.length, 40);
   assert.equal(routes[0], '/');
-  assert.equal(new Set(routes).size, 38);
+  assert.equal(new Set(routes).size, 40);
   assert.deepEqual(routes.filter((route) => route.startsWith('/categories/')), [
     '/categories/pdf', '/categories/image', '/categories/text', '/categories/excel', '/categories/calculators', '/categories/developer',
   ]);
@@ -60,7 +60,7 @@ test('sitemap includes all 29 tools, six category pages, homepage, privacy and t
   assert.equal(routes.at(-1), '/terms');
 
   const xml = buildSitemapXml(new URL('https://canonical.example'));
-  assert.equal(xml.match(/<url>/g)?.length, 38);
+  assert.equal(xml.match(/<url>/g)?.length, 40);
   assert.match(xml, /<loc>https:\/\/canonical\.example\/privacy<\/loc>/);
 });
 
@@ -69,11 +69,12 @@ test('sitemap XML escapes text safely', () => {
 });
 
 test('release headers are opt-in and reject unsafe release identifiers', async () => {
-  const keys = ['PRIVATOOLS_BUILD_ID', 'PRIVATOOLS_PREVIEW'];
+  const keys = ['PRIVATOOLS_BUILD_ID', 'PRIVATOOLS_PREVIEW', 'SITE_URL'];
   const saved = keys.map((key) => process.env[key]);
   const configPath = '../next.config.mjs';
   try {
     for (const key of keys) delete process.env[key];
+    process.env.SITE_URL = 'https://www.privatools.click';
     let next = (await import(`${configPath}?p01-default`)).default;
     let headers = (await next.headers())[0].headers;
     assert.equal(headers.some(({ key }) => key === 'X-Robots-Tag' || key === 'X-PrivaTools-Build'), false);

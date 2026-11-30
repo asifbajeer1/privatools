@@ -6,3 +6,4 @@ import './image-tools.test.mjs';
 import './pdf.test.mjs';
 import './site-url.test.mjs';
 import './engagement.test.mjs';
+import './adsense.test.mjs';

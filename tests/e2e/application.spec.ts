@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { categoryLandingPages, productTools } from '../../src/lib/product-tools';
 
 const toolRoutes = productTools.map(({ title, href }) => [title, href] as const);
-const htmlRoutes = [['Homepage', '/'] as const, ...toolRoutes, ...categoryLandingPages.map(({ title, href }) => [title, href] as const), ['Privacy policy', '/privacy'] as const, ['Terms of use', '/terms'] as const];
+const htmlRoutes = [['Homepage', '/'] as const, ...toolRoutes, ...categoryLandingPages.map(({ title, href }) => [title, href] as const), ['About', '/about'] as const, ['Contact', '/contact'] as const, ['Privacy policy', '/privacy'] as const, ['Terms of use', '/terms'] as const];
 const routes = [...htmlRoutes, ['robots.txt', '/robots.txt'] as const, ['sitemap.xml', '/sitemap.xml'] as const];
 const canonicalOrigin = new URL(process.env.SITE_URL || 'https://preview.example.net').origin;
 const previewBuild = process.env.PRIVATOOLS_PREVIEW === '1';
@@ -90,7 +90,7 @@ test('all application routes render and client navigation has no browser errors'
       const sitemap = await response!.text();
       expect(sitemap).toContain(`<loc>${canonicalOrigin}/</loc>`);
       expect(sitemap).not.toContain('127.0.0.1');
-      expect(sitemap.match(/<url>/g)).toHaveLength(productTools.length + categoryLandingPages.length + 3);
+      expect(sitemap.match(/<url>/g)).toHaveLength(productTools.length + categoryLandingPages.length + 5);
     }
   }
 
@@ -250,7 +250,9 @@ test('homepage feedback follows the FAQ and delivery is disabled', async ({ page
 test('homepage About and FAQ sections remain directly reachable and keyboard operable', async ({ page }) => {
   await page.goto('/');
   await page.locator('footer').getByRole('link', { name: 'About', exact: true }).click();
-  await expect(page).toHaveURL(/#about$/);
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(page.getByRole('heading', { name: 'About PrivaTools' })).toBeVisible();
+  await page.goto('/#about');
   await expect(page.getByRole('heading', { name: 'About PrivaTools' })).toBeVisible();
 
   await page.goto('/#faq-heading');

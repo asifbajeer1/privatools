@@ -7,7 +7,7 @@
     "nodejs_compat"
   ],
   "vars": {
-    "SITE_URL": "https://privatools.click"
+    "SITE_URL": "https://www.privatools.click"
   },
   "assets": {
     "directory": ".open-next/assets",
