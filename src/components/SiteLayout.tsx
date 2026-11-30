@@ -98,6 +98,16 @@ export function SiteFooter({ note = 'Useful tools, with a little more care.', fe
   );
 }
 
+function leaveHomepage(event: React.MouseEvent<HTMLDivElement>) {
+  if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const anchor = event.target instanceof Element ? event.target.closest('a[href]') : null;
+  if (!(anchor instanceof HTMLAnchorElement) || anchor.target && anchor.target !== '_self' || anchor.hasAttribute('download')) return;
+  const destination = new URL(anchor.href);
+  if (destination.origin !== window.location.origin || destination.pathname === '/') return;
+  event.preventDefault();
+  window.location.assign(destination.href);
+}
+
 export default function SiteLayout({ children, footerNote, prototype, onBrowseTools }: SiteLayoutProps) {
   const router = useRouter();
   const routePath = router.asPath.split(/[?#]/, 1)[0].replace(/\/+$/, '') || '/';
@@ -127,7 +137,10 @@ export default function SiteLayout({ children, footerNote, prototype, onBrowseTo
   } : null;
 
   return (
-    <div className={prototype ? "site-shell pilot-shell" : "site-shell"}>
+    <div
+      className={prototype ? "site-shell pilot-shell" : "site-shell"}
+      onClickCapture={routePath === '/' && process.env.ADSENSE_VERIFICATION_SNIPPET === '1' ? leaveHomepage : undefined}
+    >
       <VisitorRecorder />
       <Head>
         <meta property="og:site_name" content="PrivaTools" />

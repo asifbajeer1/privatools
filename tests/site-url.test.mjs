@@ -97,3 +97,32 @@ test('release headers are opt-in and reject unsafe release identifiers', async (
     }
   }
 });
+
+test('AdSense snippet is opt-in and its CSP exception is scoped to the homepage', async () => {
+  const keys = ['ADSENSE_VERIFICATION_SNIPPET', 'ADSENSE_PUBLISHER_ID', 'PRIVATOOLS_PREVIEW'];
+  const saved = keys.map((key) => process.env[key]);
+  const configPath = '../next.config.mjs';
+  try {
+    process.env.ADSENSE_PUBLISHER_ID = 'ca-pub-1234567890123456';
+    delete process.env.ADSENSE_VERIFICATION_SNIPPET;
+    delete process.env.PRIVATOOLS_PREVIEW;
+    let config = (await import(`${configPath}?ads-snippet-off`)).default;
+    assert.equal(config.env.ADSENSE_VERIFICATION_SNIPPET, '0');
+    process.env.ADSENSE_VERIFICATION_SNIPPET = '1';
+    config = (await import(`${configPath}?ads-snippet-on`)).default;
+    assert.equal(config.env.ADSENSE_VERIFICATION_SNIPPET, '1');
+    const [global, homepage] = await config.headers();
+    assert.equal(homepage.source, '/');
+    assert.ok(homepage.headers[0].value.includes('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'));
+    assert.ok(!global.headers.some(({ value }) => value.includes('googlesyndication.com')));
+    process.env.PRIVATOOLS_PREVIEW = '1';
+    config = (await import(`${configPath}?ads-snippet-preview`)).default;
+    assert.equal(config.env.ADSENSE_VERIFICATION_SNIPPET, '0');
+    assert.equal(config.env.ADSENSE_PUBLISHER_ID, '');
+  } finally {
+    for (const [index, key] of keys.entries()) {
+      if (saved[index] === undefined) delete process.env[key];
+      else process.env[key] = saved[index];
+    }
+  }
+});
