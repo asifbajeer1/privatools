@@ -1,18 +1,27 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "privatools",
+  "workers_dev": false,
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-11-20",
   "compatibility_flags": [
     "nodejs_compat"
   ],
   "vars": {
-    "SITE_URL": "https://www.privatools.click"
+    "SITE_URL": "https://www.privatools.click",
+    "FEEDBACK_ENABLED": "1"
   },
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  "d1_databases": [
+    {
+      "binding": "FEEDBACK_DB",
+      "database_name": "privatools-feedback",
+      "database_id": "0f3206ae-e2c3-4979-97e1-e1e18c5a4f2b"
+    }
+  ],
   "services": [
     {
       "binding": "WORKER_SELF_REFERENCE",

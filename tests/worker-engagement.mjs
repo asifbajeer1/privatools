@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { chromium } from '@playwright/test';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 
 if (!process.argv[2]) throw new Error('Pass the path to the Wrangler dry-run worker.js bundle.');
@@ -92,6 +93,31 @@ try {
   await request('/api/feedback', { ...sample, requestId: randomUUID() });
   assert.equal((await request('/api/feedback', { ...sample, requestId: randomUUID() })).status, 429);
   console.log('Worker feedback: migration readiness, validation, idempotency, conflict, private D1 persistence and limits passed.');
+
+  if (process.env.PLAYWRIGHT_BASE_URL) {
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      await page.route('**/api/feedback', async (route) => {
+        const postData = route.request().postDataJSON() ?? undefined;
+        const response = await request('/api/feedback', postData, { 'cf-connecting-ip': '192.0.2.11' });
+        await route.fulfill({ status: response.status, contentType: 'application/json', body: await response.text() });
+      });
+      await page.goto(new URL('/contact?page=%2Fpdf%2Fmerge', process.env.PLAYWRIGHT_BASE_URL).href);
+      const form = page.getByRole('form', { name: 'Send feedback' });
+      await form.getByLabel('Feedback type').selectOption('Suggestion');
+      await form.getByRole('textbox', { name: 'What would you like us to improve?' }).fill('Synthetic browser-to-D1 check');
+      await form.getByRole('button', { name: 'Send feedback' }).click();
+      const status = form.getByRole('status');
+      await status.filter({ hasText: /Reference [a-f0-9-]+/ }).waitFor();
+      const reference = (await status.textContent()).match(/Reference ([a-f0-9-]+)/)[1];
+      const submission = await feedbackDb.prepare('SELECT message, email, page_path FROM feedback WHERE reference = ?').bind(reference).first();
+      assert.deepEqual(submission, { message: 'Synthetic browser-to-D1 check', email: '', page_path: '/pdf/merge' });
+      console.log('Chromium feedback form → bundled Worker → D1 row passed with a displayed reference.');
+    } finally {
+      await browser.close();
+    }
+  }
 } finally {
   await runtime?.dispose();
   await rm(storage, { recursive: true, force: true });

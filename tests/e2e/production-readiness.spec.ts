@@ -19,6 +19,7 @@ test('tools and categories publish unique titles and descriptions with matching 
     const canonical = html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
     expect(canonical, href).toContain(href);
     expect(html).toContain(`property="og:url" content="${canonical}"`);
+    expect(html).toContain(href.startsWith('/categories/') ? 'Which tool should I use?' : '<h3>Example</h3>');
   }
 
   await page.goto('/');
@@ -32,7 +33,7 @@ test('tools and categories publish unique titles and descriptions with matching 
 test('contact link retains tool context and lays out at desktop, tablet and phone widths', async ({ page }) => {
   await page.goto('/text/word-counter');
   await page.locator('footer').getByRole('link', { name: 'Contact' }).click();
-  expect(new URL(page.url()).searchParams.get('page')).toBe('/text/word-counter');
+  await expect(page).toHaveURL((url) => url.pathname === '/contact' && url.searchParams.get('page') === '/text/word-counter');
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', /\/contact$/);
   for (const width of [1365, 768, 375]) {
     await page.setViewportSize({ width, height: 900 });

@@ -1,7 +1,9 @@
 import React from 'react';
 import Link from 'next/link';
 import Head from 'next/head';
+import { useRouter } from 'next/router';
 import { categoryLandingPages } from '../lib/product-tools';
+import { toolExamples } from '../lib/tool-examples';
 
 type ToolPageFrameProps = {
   title: string;
@@ -16,6 +18,7 @@ type ToolPageFrameProps = {
 };
 
 export default function ToolPageFrame({ title, category, description, icon, instructions, relatedHref, relatedTitle, faqs, children }: ToolPageFrameProps) {
+  const example = toolExamples[useRouter().pathname];
   const categoryPage = categoryLandingPages.find(({ title }) => title === category);
   return (
     <>
@@ -42,6 +45,7 @@ export default function ToolPageFrame({ title, category, description, icon, inst
           <p className="eyebrow">A quick guide</p>
           <h2 id="how-to-heading">How to use this tool</h2>
           <ol>{instructions.map((instruction, index) => <li key={instruction}><span>{index + 1}</span>{instruction}</li>)}</ol>
+          {example && <><h3>Example</h3><p>{example}</p></>}
         </section>
         <section className="related-card" aria-labelledby="related-heading">
           <p className="eyebrow">Keep going</p>
