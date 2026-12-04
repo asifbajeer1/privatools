@@ -122,17 +122,17 @@ test('homepage search and tool links work by keyboard', async ({ page }) => {
   expect((await page.locator('.tool-row').evaluateAll((rows) => rows.map((row) => row.getAttribute('href')))).sort())
     .toEqual(productTools.map((tool) => tool.href).sort());
   await page.goto('/?category=Calculators');
-  await expect(page.getByRole('button', { name: 'Calculators' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('group', { name: 'Filter tools by category' }).getByRole('button', { name: 'Calculators' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.tool-row')).toHaveCount(5);
 
   await page.goto('/');
   const search = page.getByRole('searchbox', { name: 'Search tools' });
   await search.fill('merge PDFs');
   await expect(page.locator('.tool-row')).toHaveCount(1);
-  await expect(page.getByRole('link', { name: 'PDF Merge', exact: true })).toBeVisible();
+  await expect(page.locator('.tool-row[href="/pdf/merge"]')).toBeVisible();
   await search.fill('clean a CSV');
   await expect(page.locator('.tool-row')).toHaveCount(1);
-  await expect(page.getByRole('link', { name: /CSV Data Cleaner/ })).toBeVisible();
+  await expect(page.locator('.tool-row[href="/excel/csv-cleaner"]')).toBeVisible();
   await expect(page.locator('#tools').getByRole('status')).toContainText(/tool(s)? found/);
 
   await search.fill('no matching utility');
@@ -141,17 +141,17 @@ test('homepage search and tool links work by keyboard', async ({ page }) => {
   await expect(search).toBeFocused();
   await search.fill('validate JSON');
   await expect(page.locator('.category-panel')).toContainText('Text tools');
-  await expect(page.getByRole('link', { name: 'JSON Formatter & Validator' })).toBeVisible();
+  await expect(page.locator('.tool-row[href="/text/json-formatter"]')).toBeVisible();
   await search.fill('');
-  await page.getByRole('button', { name: 'Calculators' }).click();
+  await page.getByRole('group', { name: 'Filter tools by category' }).getByRole('button', { name: 'Calculators' }).click();
   await expect(page.locator('.tool-row')).toHaveCount(5);
   await expect(page.locator('.tool-row[href="/calculators/percentage"]')).toBeVisible();
   await expect(page.locator('.tool-row[href="/excel/csv-cleaner"]')).toHaveCount(0);
-  await page.getByRole('button', { name: 'All tools', exact: true }).click();
+  await page.getByRole('group', { name: 'Filter tools by category' }).getByRole('button', { name: 'All tools', exact: true }).click();
   await expect(page.locator('.tool-row')).toHaveCount(productTools.length);
   await page.locator('.tool-row').first().hover();
   await expect(page.locator('.tool-row').first().locator('.tool-name')).toHaveCSS('text-decoration-line', 'underline');
-  await page.getByRole('link', { name: /Word & Character Counter/ }).focus();
+  await page.locator('.tool-row[href="/text/word-counter"]').focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/text\/word-counter$/);
 });
@@ -160,7 +160,7 @@ test('homepage category query URLs, search ranking and history stay coherent', a
   const categories = productTools.map((tool) => tool.category).filter((value, index, all) => all.indexOf(value) === index);
   for (const category of categories) {
     await page.goto(`/?category=${encodeURIComponent(category)}`);
-    await expect(page.getByRole('button', { name: category, exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('group', { name: 'Filter tools by category' }).getByRole('button', { name: category, exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.tool-row')).toHaveCount(productTools.filter((tool) => tool.category === category).length);
     await expect(page.locator('.category-panel')).toContainText(category);
   }
@@ -168,9 +168,9 @@ test('homepage category query URLs, search ranking and history stay coherent', a
   await page.goto('/?category=PDF%20tools');
   await page.goto('/?category=Image%20tools');
   await page.goBack();
-  await expect(page.getByRole('button', { name: 'PDF tools', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('group', { name: 'Filter tools by category' }).getByRole('button', { name: 'PDF tools', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.goForward();
-  await expect(page.getByRole('button', { name: 'Image tools', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('group', { name: 'Filter tools by category' }).getByRole('button', { name: 'Image tools', exact: true })).toHaveAttribute('aria-pressed', 'true');
 
   await page.goto('/');
   const search = page.getByRole('searchbox', { name: 'Search tools' });
@@ -186,22 +186,22 @@ test('homepage category query URLs, search ranking and history stay coherent', a
   await page.getByRole('button', { name: 'Clear search and filters' }).click();
   await expect(search).toBeFocused();
   await expect(page.locator('.tool-row')).toHaveCount(productTools.length);
-  await page.getByRole('button', { name: 'PDF tools', exact: true }).click();
-  await page.getByRole('button', { name: 'Image tools', exact: true }).click();
+  await page.getByRole('group', { name: 'Filter tools by category' }).getByRole('button', { name: 'PDF tools', exact: true }).click();
+  await page.getByRole('group', { name: 'Filter tools by category' }).getByRole('button', { name: 'Image tools', exact: true }).click();
   await page.goBack();
-  await expect(page.getByRole('button', { name: 'PDF tools', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('group', { name: 'Filter tools by category' }).getByRole('button', { name: 'PDF tools', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.goForward();
-  await expect(page.getByRole('button', { name: 'Image tools', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('group', { name: 'Filter tools by category' }).getByRole('button', { name: 'Image tools', exact: true })).toHaveAttribute('aria-pressed', 'true');
 
-  const browse = page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Browse tools' });
+  const browse = page.locator('.refresh-browse-link');
   await browse.focus();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/#tools$/);
   await expect(page.locator('#tools')).toBeFocused();
   await expect(page.locator('.tool-row')).toHaveCount(productTools.length);
 
-  await page.getByRole('button', { name: 'Image tools', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Image tools', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('group', { name: 'Filter tools by category' }).getByRole('button', { name: 'Image tools', exact: true }).click();
+  await expect(page.getByRole('group', { name: 'Filter tools by category' }).getByRole('button', { name: 'Image tools', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await search.fill('resize');
   await page.getByRole('link', { name: 'Browse all tools', exact: true }).focus();
   await page.keyboard.press('Enter');
@@ -250,7 +250,8 @@ test('homepage feedback follows the FAQ and delivery is disabled', async ({ page
 test('homepage About and FAQ sections remain directly reachable and keyboard operable', async ({ page }) => {
   await page.goto('/');
   await page.locator('footer').getByRole('link', { name: 'About', exact: true }).click();
-  await expect(page).toHaveURL(/#about$/);
+  await expect(page).toHaveURL(/\/about$/);
+  await page.goto('/#about');
   await expect(page.getByRole('heading', { name: 'About PrivaTools' })).toBeVisible();
 
   await page.goto('/#faq-heading');
@@ -269,8 +270,9 @@ test('responsive navigation opens, labels links, and dismisses on selection', as
   await expect(page.getByRole('navigation', { name: 'Mobile navigation' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Close navigation menu' })).toHaveAttribute('aria-expanded', 'true');
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', { name: 'Browse tools' })).toBeFocused();
-  await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', { name: 'Privacy policy' }).click();
+  await expect(page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', { name: 'Home', exact: true })).toBeFocused();
+  await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('button', { name: 'About', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('link', { name: 'Privacy', exact: true }).click();
   await expect(page).toHaveURL(/\/privacy$/);
   await expect(page.getByRole('navigation', { name: 'Mobile navigation' })).toHaveCount(0);
 });
@@ -297,7 +299,8 @@ test('keyboard Tab reaches every enabled workspace control on each tool route', 
     }));
     const visited = new Set<string>();
 
-    for (let index = 0; index < expected.length + 8; index += 1) {
+    await page.locator('#main-content').focus();
+    for (let index = 0; index < expected.length + 20; index += 1) {
       await page.keyboard.press('Tab');
       const active = await page.evaluate(() => {
         const element = document.activeElement as HTMLElement;
@@ -835,7 +838,7 @@ test('Image Compressor ignores late canvas results after settings, clear, or nav
   await page.locator('#image-file-compress').setInputFiles({ name: 'first.png', mimeType: 'image/png', buffer: png });
   await page.getByRole('button', { name: 'Compress image' }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as { __imageBlobHarness: { pending: unknown[] } }).__imageBlobHarness.pending.length)).toBe(4);
-  await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Browse tools' }).click();
+  await page.locator('.refresh-browse-link').click();
   await expect(page.getByRole('searchbox', { name: 'Search tools' })).toBeVisible();
   const createdUrls = await page.evaluate(async () => {
     const harness = (window as unknown as { __imageBlobHarness: { release(index: number): void; outputUrls: string[] } }).__imageBlobHarness;
