@@ -1,3 +1,4 @@
+import ToolGlyph from './ToolGlyph';
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Head from 'next/head';
@@ -58,7 +59,7 @@ function CategoryNavigation({ close, prefix }: { close: () => void; prefix: stri
         </button>
         <div id={id} hidden={open !== category} className="refresh-nav-dropdown">
           {links.map((tool) => <Link key={tool.href} href={tool.href} onClick={() => { setOpen(null); close(); }}>
-            <span className="refresh-menu-icon" aria-hidden="true">{tool.icon}</span>{tool.title}
+            <span className="refresh-menu-icon" aria-hidden="true"><ToolGlyph href={tool.href} category={tool.href.split("/")[1]} /></span>{tool.title}
           </Link>)}
           {directory && <Link className="refresh-category-all" href={directory} onClick={() => { setOpen(null); close(); }}>View all {label} →</Link>}
         </div>
