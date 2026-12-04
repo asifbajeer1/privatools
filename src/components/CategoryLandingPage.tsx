@@ -1,3 +1,4 @@
+import ToolGlyph from './ToolGlyph';
 import { useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
@@ -28,7 +29,7 @@ export default function CategoryLandingPage({ name }: { name: keyof typeof categ
           {matches.map((tool) => (
             <li key={tool.href}>
               <Link className="refresh-tool-card" href={tool.href}>
-                <span className={'refresh-icon refresh-icon-' + category.slug} aria-hidden="true">{tool.icon}</span><span>
+                <span className={'refresh-icon refresh-icon-' + category.slug} aria-hidden="true"><ToolGlyph href={tool.href} category={category.slug} /></span><span>
                   <span className="tool-name">{tool.title}</span>
                   <span className="tool-outcome">{tool.description}</span>
                 </span>
