@@ -29,7 +29,7 @@ export default function ToolPageFrame({ title, category, description, icon, inst
         <Link href="/">Home</Link><span aria-hidden="true">/</span>{categoryPage ? <Link href={categoryPage.href}>{category}</Link> : <span>{category}</span>}<span aria-hidden="true">/</span><span aria-current="page">{title}</span>
       </nav>
       <header className="tool-heading">
-        <span className="tool-icon-large" aria-hidden="true">{icon}</span>
+        <span className={`tool-icon-large refresh-icon-${categoryPage?.slug ?? "developer"}`} aria-hidden="true">{icon}</span>
         <div>
           <p className="eyebrow">{category}</p>
           <h1>{title}</h1>
@@ -37,6 +37,7 @@ export default function ToolPageFrame({ title, category, description, icon, inst
         </div>
       </header>
       {children}
+      <p className="refresh-tool-privacy"><Link href="/privacy" className="inline-link">Privacy &amp; file handling</Link> · Learn how PrivaTools handles tool inputs and other data.</p>
       <div className="tool-below-grid">
         <section className="guide-card" aria-labelledby="how-to-heading">
           <p className="eyebrow">A quick guide</p>
