@@ -104,6 +104,7 @@ export default function GlobalHomepage() {
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.3" stroke="currentColor" strokeWidth="1.8"/><path d="m15.5 15.5 4.2 4.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
                   <input ref={searchInput} id="hero-tool-search" type="search" value={searchQuery} onChange={(event) => setSearchQuery(event.target.value)} placeholder="“merge PDFs” or “clean a CSV”" />
                   {searchQuery && <button type="button" className="hero-search-clear" aria-label="Clear search" onClick={() => { setSearchQuery(''); searchInput.current?.focus(); }}>Clear</button>}
+                  <button type="button" className="refresh-search-submit" onClick={() => { directory.current?.scrollIntoView({ block: 'start' }); directory.current?.focus({ preventScroll: true }); }}>Search</button>
                 </div>
               </div>
               <p className="hero-actions">
@@ -111,16 +112,47 @@ export default function GlobalHomepage() {
                 <span className="hero-note">Free to use. No account required.</span>
               </p>
             </div>
-            <nav className="pilot-shortcuts" aria-label="Quick access">
-              <h2>Quick access</h2>
-              <Link href="/pdf/merge"><span aria-hidden="true">▤</span>Merge PDFs</Link>
-              <Link href="/text/word-counter"><span aria-hidden="true">Aa</span>Count words</Link>
-              <Link href="/text/json-formatter"><span aria-hidden="true">{'{}'}</span>Format JSON</Link>
-              <Link href="/calculators/bmi"><span aria-hidden="true">↕</span>Calculate adult BMI</Link>
+            <nav className="pilot-shortcuts refresh-quick" aria-label="Quick access">
+              <div className="refresh-quick-heading"><h2><span aria-hidden="true">⚡</span> Quick Access</h2><Link href="/#tools" onClick={browseAllTools}>View all tools →</Link></div>
+              {[
+                { href: '/pdf/merge', label: 'Merge PDFs', icon: '▤', color: 'pdf' },
+                { href: '/pdf/jpg-to-pdf', label: 'JPG to PDF', icon: '▧', color: 'convert' },
+                { href: '/text/word-counter', label: 'Count Words', icon: 'Aa', color: 'text' },
+                { href: '/image/compress', label: 'Compress Images', icon: '▣', color: 'image' },
+                { href: '/calculators/bmi', label: 'Calculate BMI', icon: '↕', color: 'calculator' },
+              ].map((tool) => <Link key={tool.href} href={tool.href} className="refresh-quick-row">
+                <span className={'refresh-icon refresh-icon-' + tool.color} aria-hidden="true">{tool.icon}</span>{tool.label}<b aria-hidden="true">›</b>
+              </Link>)}
             </nav>
           </div>
         </section>
 
+        <div className="refresh-home-top">
+          <nav className="refresh-category-strip" aria-label="Browse by category">
+            <strong>Browse by Category</strong>
+            {categories.map((category) => {
+              const detail = categoryDetails[category as keyof typeof categoryDetails];
+              const labels: Record<string, string> = { 'PDF tools': 'PDF Tools', 'Image tools': 'Image Tools', 'Text tools': 'Text Tools', 'Excel & data': 'Excel & Data', 'Calculators': 'Calculators', 'Developer tools': 'Developer Tools' };
+              return <Link key={category} href={'/categories/' + detail.slug}><span className={'refresh-icon refresh-icon-' + detail.slug} aria-hidden="true">{detail.icon}</span>{labels[category]}</Link>;
+            })}
+          </nav>
+          {!filtered && <section className="refresh-popular" aria-labelledby="popular-heading">
+            <div><div className="refresh-section-heading"><h2 id="popular-heading">Popular Tools</h2><Link href="/#tools" onClick={browseAllTools}>See all tools →</Link></div>
+              <div className="refresh-popular-grid">
+                {['/pdf/merge', '/image/compress', '/image/resize', '/text/json-formatter', '/calculators/bmi', '/text/word-counter', '/pdf/jpg-to-pdf', '/excel/csv-cleaner'].map((href) => {
+                  const tool = productTools.find((item) => item.href === href);
+                  if (!tool) return null;
+                  const slug = categoryDetails[tool.category as keyof typeof categoryDetails].slug;
+                  return <Link className="refresh-tool-card" key={href} href={href}>
+                    <span className={'refresh-icon refresh-icon-' + slug} aria-hidden="true">{tool.icon}</span>
+                    <span><strong>{tool.title}</strong><small>{tool.description}</small></span><b aria-hidden="true">→</b>
+                  </Link>;
+                })}
+              </div>
+            </div>
+            <aside className="refresh-why"><h2>Why PrivaTools?</h2><ul><li>Free to use</li><li>No account required</li><li>Browser-based tools</li><li>Works across devices</li></ul><Link href="/#tools" onClick={browseAllTools}>Explore All Tools →</Link></aside>
+          </section>}
+        </div>
         <div className="home-content">
           <section ref={directory} id="tools" tabIndex={-1} className="tool-discovery" aria-labelledby="tools-heading">
             <div className="directory-heading">
