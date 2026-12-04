@@ -36,7 +36,7 @@ function CategoryNavigation({ close, prefix }: { close: () => void; prefix: stri
     links: productTools.filter((tool) => tool.category === category).map((tool) => ({ href: tool.href, title: tool.title, icon: tool.icon })),
     directory: categoryLandingPages.find((page) => page.title === category)?.href,
   })).concat([{ label: 'About', category: 'about', links: [
-    { href: '/#about', title: 'PrivaTools', icon: 'i' },
+    { href: '/about', title: 'PrivaTools', icon: 'i' },
     { href: '/privacy', title: 'Privacy', icon: '✓' },
   ], directory: undefined }]);
   return <div ref={navRef} className="refresh-nav-items"
@@ -112,7 +112,7 @@ export function SiteFooter({ note = 'Useful tools, with a little more care.' }: 
         </div>
         <div className="footer-column">
           <h2>PrivaTools</h2>
-          <Link href="/#about">About</Link>
+          <Link href="/about">About</Link>
           <Link href="/privacy">Privacy policy</Link>
           <Link href="/terms">Terms of use</Link>
         </div>
