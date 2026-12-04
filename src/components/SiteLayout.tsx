@@ -67,6 +67,31 @@ function CategoryNavigation({ close, prefix }: { close: () => void; prefix: stri
   </div>;
 }
 
+function ThemeToggle() {
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      let saved: string | null = null;
+      try { saved = localStorage.getItem('privatools-theme'); } catch {}
+      const next = saved === 'dark' || (saved !== 'light' && media.matches);
+      document.documentElement.dataset.theme = next ? 'dark' : 'light';
+      setDark(next);
+    };
+    apply();
+    media.addEventListener('change', apply);
+    return () => media.removeEventListener('change', apply);
+  }, []);
+  return <button type="button" className="refresh-theme-toggle" aria-label={dark ? 'Switch to light theme' : 'Switch to dark theme'} onClick={() => {
+    const next = !dark;
+    setDark(next);
+    document.documentElement.dataset.theme = next ? 'dark' : 'light';
+    try { localStorage.setItem('privatools-theme', next ? 'dark' : 'light'); } catch {}
+  }}>
+    {dark ? <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M20.5 14A9 9 0 0 1 10 3.5 9 9 0 1 0 20.5 14Z"/></svg> : <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>}
+  </button>;
+}
+
 export function SiteHeader({ onBrowseTools }: Pick<SiteLayoutProps, "onBrowseTools"> = {}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuToggle = useRef<HTMLButtonElement>(null);
@@ -84,6 +109,7 @@ export function SiteHeader({ onBrowseTools }: Pick<SiteLayoutProps, "onBrowseToo
         <Link href="/#hero-tool-search" className="refresh-search-link" aria-label="Search tools" onClick={() => closeMenu()}>
           <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 5 5"/></svg>
         </Link>
+        <ThemeToggle />
         <Link href="/#tools" onClick={onBrowseTools} className="refresh-browse-link">Browse Tools →</Link>
         <button ref={menuToggle} type="button" className="menu-toggle" aria-expanded={menuOpen} aria-controls="mobile-navigation"
           aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} onClick={() => setMenuOpen(!menuOpen)}><span /><span /></button>
