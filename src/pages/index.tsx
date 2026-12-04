@@ -1,3 +1,4 @@
+import ToolGlyph from '../components/ToolGlyph';
 import React, { useRef, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
@@ -122,7 +123,7 @@ export default function GlobalHomepage() {
                 { href: '/image/compress', label: 'Compress Images', icon: '▣', color: 'image' },
                 { href: '/calculators/bmi', label: 'Calculate BMI', icon: '↕', color: 'calculator' },
               ].map((tool) => <Link key={tool.href} href={tool.href} className="refresh-quick-row">
-                <span className={'refresh-icon refresh-icon-' + tool.color} aria-hidden="true">{tool.icon}</span>{tool.label}<b aria-hidden="true">›</b>
+                <span className={'refresh-icon refresh-icon-' + tool.color} aria-hidden="true"><ToolGlyph href={tool.href} category={tool.href.split("/")[1]} /></span>{tool.label}<b aria-hidden="true">›</b>
               </Link>)}
             </nav>
           </div>
@@ -134,7 +135,7 @@ export default function GlobalHomepage() {
             {categories.map((category) => {
               const detail = categoryDetails[category as keyof typeof categoryDetails];
               const labels: Record<string, string> = { 'PDF tools': 'PDF Tools', 'Image tools': 'Image Tools', 'Text tools': 'Text Tools', 'Excel & data': 'Excel & Data', 'Calculators': 'Calculators', 'Developer tools': 'Developer Tools' };
-              return <Link key={category} href={'/categories/' + detail.slug}><span className={'refresh-icon refresh-icon-' + detail.slug} aria-hidden="true">{detail.icon}</span>{labels[category]}</Link>;
+              return <Link key={category} href={'/categories/' + detail.slug}><span className={'refresh-icon refresh-icon-' + detail.slug} aria-hidden="true"><ToolGlyph category={detail.slug} /></span>{labels[category]}</Link>;
             })}
           </nav>
           {!filtered && <section className="refresh-popular" aria-labelledby="popular-heading">
@@ -145,7 +146,7 @@ export default function GlobalHomepage() {
                   if (!tool) return null;
                   const slug = categoryDetails[tool.category as keyof typeof categoryDetails].slug;
                   return <Link className="refresh-tool-card" key={href} href={href}>
-                    <span className={'refresh-icon refresh-icon-' + slug} aria-hidden="true">{tool.icon}</span>
+                    <span className={'refresh-icon refresh-icon-' + slug} aria-hidden="true"><ToolGlyph href={tool.href} category={slug} /></span>
                     <span><strong>{tool.title}</strong><small>{tool.description}</small></span><b aria-hidden="true">→</b>
                   </Link>;
                 })}
@@ -166,11 +167,11 @@ export default function GlobalHomepage() {
               {productCategories.map((category) => <button key={category} type="button" className="category-tab" aria-pressed={activeCategory === category} onClick={() => selectCategory(category)}>{category}</button>)}
             </div>
             <div className="tools-grid" data-single-category={activeCategory !== 'All tools'}>
-              {visiblePanels.map(({ category, icon, intro, tools }) => (
+              {visiblePanels.map(({ category, slug, intro, tools }) => (
                 <section key={category} className="category-panel content-card">
                   <div className="category-panel-heading">
                     <div className="category-title">
-                      <span className="category-icon" aria-hidden="true">{icon}</span>
+                      <span className={"category-icon refresh-icon-" + slug} aria-hidden="true"><ToolGlyph category={slug} /></span>
                       <h3>{category}</h3>
                       <span className="category-count">{tools.length} {tools.length === 1 ? 'tool' : 'tools'}</span>
                     </div>
@@ -180,9 +181,10 @@ export default function GlobalHomepage() {
                     {tools.map((tool) => (
                       <li key={tool.href}>
                         <Link href={tool.href} className="tool-row">
-                          <span>
+                          <span className={"refresh-icon refresh-icon-" + slug}><ToolGlyph href={tool.href} category={slug} /></span>
+                          <span className="refresh-directory-copy">
                             <span className="tool-name">{tool.title}</span>
-                            {toolOutcomes[tool.href] && <span className="tool-outcome">{toolOutcomes[tool.href]}</span>}
+                            <span className="tool-outcome">{toolOutcomes[tool.href] || tool.description}</span>
                           </span>
                           <span className="tool-arrow" aria-hidden="true">→</span>
                         </Link>
