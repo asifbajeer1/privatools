@@ -81,7 +81,6 @@ export default function GlobalHomepage() {
   function browseAllTools(event: React.MouseEvent<HTMLAnchorElement>) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     setSearchQuery('');
-    selectCategory('All tools');
     directory.current?.focus({ preventScroll: true });
   }
 
@@ -104,7 +103,7 @@ export default function GlobalHomepage() {
                 <label htmlFor="hero-tool-search">Search tools</label>
                 <div className="hero-search-control">
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="10.8" cy="10.8" r="6.3" stroke="currentColor" strokeWidth="1.8"/><path d="m15.5 15.5 4.2 4.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"/></svg>
-                  <input ref={searchInput} id="hero-tool-search" type="search" value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); if (activeCategory !== 'All tools') selectCategory('All tools'); }} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); directory.current?.scrollIntoView({ block: 'start' }); directory.current?.focus({ preventScroll: true }); } }} placeholder="“merge PDFs” or “clean a CSV”" />
+                  <input ref={searchInput} id="hero-tool-search" type="search" value={searchQuery} onChange={(event) => { setSearchQuery(event.target.value); }} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); directory.current?.scrollIntoView({ block: 'start' }); directory.current?.focus({ preventScroll: true }); } }} placeholder="“merge PDFs” or “clean a CSV”" />
                   {searchQuery && <button type="button" className="hero-search-clear" aria-label="Clear search" onClick={() => { setSearchQuery(''); searchInput.current?.focus(); }}>Clear</button>}
                   <button type="button" className="refresh-search-submit" onClick={() => { directory.current?.scrollIntoView({ block: 'start' }); directory.current?.focus({ preventScroll: true }); }}>Search</button>
                 </div>
