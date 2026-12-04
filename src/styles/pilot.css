@@ -525,3 +525,51 @@ html[data-theme="dark"] .site-shell .tool-interface :is(.text-slate-500,.text-sl
   .site-shell .pdf-selection li { padding:7px; }
   .site-shell .pilot-word-stats > div { padding:7px; }
 }
+
+/* Final presentation refinements across all existing workspaces. */
+.site-shell .refresh-icon svg,.site-shell .tool-icon-large svg { width:22px;height:22px; }
+.site-shell .refresh-menu-icon svg,.site-shell .category-icon svg,.site-shell .refresh-category-strip svg { width:17px;height:17px; }
+.site-shell .category-icon { color:white; background:#254b89; }
+.site-shell .category-icon.refresh-icon-pdf { background:#df345a; }
+.site-shell .category-icon.refresh-icon-image { background:#7653ce; }
+.site-shell .category-icon.refresh-icon-text { background:#2f6dce; }
+.site-shell .category-icon.refresh-icon-excel,.site-shell .category-icon.refresh-icon-calculators { background:#087e41; }
+.site-shell .category-icon.refresh-icon-developer { background:#067c78; }
+.site-shell .tool-heading .tool-icon-large.refresh-icon-pdf { background:#df345a; }
+.site-shell .tool-heading .tool-icon-large.refresh-icon-image { background:#7653ce; }
+.site-shell .tool-heading .tool-icon-large.refresh-icon-text { background:#2f6dce; }
+.site-shell .tool-heading .tool-icon-large.refresh-icon-excel,.site-shell .tool-heading .tool-icon-large.refresh-icon-calculators { background:#087e41; }
+.site-shell .tool-heading .tool-icon-large.refresh-icon-developer { background:#067c78; }
+.refresh-directory-copy { flex:1; min-width:0; }
+.site-shell .tool-list .tool-row { min-height:78px; padding:12px 14px; }
+.site-shell .tool-list .tool-row .refresh-icon { width:34px;height:34px; }
+.site-shell .tool-list .tool-row .tool-outcome { line-height:1.45; margin-top:3px; }
+.site-shell .tool-list .tool-row:hover { background:var(--surface-soft); }
+.site-shell .category-panel-heading { background:var(--surface-soft); border-bottom:1px solid var(--line); }
+.site-shell .workbench-stack { gap:14px; }
+.site-shell .workbench-editors { gap:clamp(16px,3vw,28px); }
+.site-shell .workbench-editors > div { min-width:0; }
+.site-shell .workbench-editors textarea,.site-shell .pilot-json textarea { min-height:220px; padding:14px; line-height:1.6; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; tab-size:2; }
+.site-shell .workbench-editors textarea[readonly] { background:var(--surface-soft)!important; }
+.site-shell .workbench-fields input,.site-shell .workbench-field input,.site-shell .workbench-field select { min-height:48px; border-radius:10px; }
+.site-shell .workbench-result { padding:clamp(16px,3vw,24px); border-radius:14px; border:1px solid var(--line); }
+.site-shell .workbench-value { color:var(--blue); letter-spacing:-.04em; }
+.site-shell .calculation-row + .calculation-row { padding-top:24px; margin-top:24px; }
+.site-shell .pilot-editor-heading { gap:10px; }
+.site-shell .pilot-secondary { border-radius:10px; min-height:44px; }
+.site-shell .tool-interface :is(input[type="text"],input[type="date"],input[type="url"],input[type="number"],select,textarea) { max-width:100%; min-width:0; }
+.site-shell .tool-interface textarea { resize:vertical; }
+.site-shell .pilot-actions { gap:10px; }
+.site-shell .pilot-actions button { min-height:44px; }
+.site-shell .info-page { padding-top:clamp(26px,4vw,52px); }
+.site-shell .footer-bottom { justify-content:center; text-align:center; }
+.site-shell .footer-bottom span { flex-basis:100%; }
+.site-shell .site-footer { background:#0b214b; }
+.site-shell .site-footer .brand-mark { background:#c5f477;color:#0b214b; }
+.site-shell .site-footer .brand-mark i { background:white;border-color:#c5f477; }
+.site-shell .site-footer .brand-name { color:white; }
+@media(max-width:600px) {
+ .site-shell .workbench-editors textarea,.site-shell .pilot-json textarea { min-height:150px; }
+ .site-shell .tool-list .tool-row { min-height:66px; }
+ .site-shell .workbench-result { padding:14px; }
+}
