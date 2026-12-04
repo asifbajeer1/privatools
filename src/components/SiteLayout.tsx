@@ -115,7 +115,7 @@ export function SiteHeader({ onBrowseTools }: Pick<SiteLayoutProps, "onBrowseToo
         <button ref={menuToggle} type="button" className="menu-toggle" aria-expanded={menuOpen} aria-controls="mobile-navigation"
           aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} onClick={() => setMenuOpen(!menuOpen)}><span /><span /></button>
       </div>
-      <nav hidden={!menuOpen} id="mobile-navigation" className="mobile-nav" aria-label="Mobile navigation"><CategoryNavigation close={closeMenu} prefix="mobile" /></nav>
+      {menuOpen && <nav id="mobile-navigation" className="mobile-nav" aria-label="Mobile navigation"><CategoryNavigation close={closeMenu} prefix="mobile" /><Link href="/#tools" onClick={(event) => { closeMenu(); onBrowseTools?.(event); }}>Browse all tools</Link></nav>}
     </header>
   );
 }
