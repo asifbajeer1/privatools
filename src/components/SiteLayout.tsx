@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
@@ -25,6 +25,12 @@ const navigationLabels: Record<string, string> = {
 function CategoryNavigation({ close, prefix }: { close: () => void; prefix: string }) {
   const [open, setOpen] = useState<string | null>(null);
   const toggleRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const navRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const outside = (event: PointerEvent) => { if (event.target instanceof Node && !navRef.current?.contains(event.target)) setOpen(null); };
+    document.addEventListener('pointerdown', outside);
+    return () => document.removeEventListener('pointerdown', outside);
+  }, []);
   const groups = Object.keys(navigationLabels).map((category) => ({
     label: navigationLabels[category], category,
     links: productTools.filter((tool) => tool.category === category).map((tool) => ({ href: tool.href, title: tool.title, icon: tool.icon })),
@@ -33,7 +39,7 @@ function CategoryNavigation({ close, prefix }: { close: () => void; prefix: stri
     { href: '/#about', title: 'PrivaTools', icon: 'i' },
     { href: '/privacy', title: 'Privacy', icon: '✓' },
   ], directory: undefined }]);
-  return <div className="refresh-nav-items"
+  return <div ref={navRef} className="refresh-nav-items"
     onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(null); }}
     onKeyDown={(event) => {
       if (event.key === 'Escape' && open) {
