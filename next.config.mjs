@@ -1,0 +1,36 @@
+const releaseId = process.env.PRIVATOOLS_BUILD_ID?.trim();
+if (releaseId && !/^[a-zA-Z0-9._-]{1,80}$/.test(releaseId)) {
+  throw new Error('PRIVATOOLS_BUILD_ID must contain 1–80 letters, digits, dots, underscores or hyphens.');
+}
+const isPreview = process.env.PRIVATOOLS_PREVIEW === '1';
+
+/** @type {import('next').NextConfig} */
+const nextConfig = {
+  reactStrictMode: true,
+  poweredByHeader: false,
+  env: {
+    PRIVATOOLS_PREVIEW_BUILD: isPreview ? '1' : '0',
+    SITE_URL: process.env.SITE_URL?.trim() || process.env.URL?.trim() || '',
+  },
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          ...(releaseId ? [{ key: 'X-PrivaTools-Build', value: releaseId }] : []),
+          ...(isPreview ? [{ key: 'X-Robots-Tag', value: 'noindex' }] : []),
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          {
+            key: 'Content-Security-Policy',
+            value: "default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'",
+          },
+        ],
+      },
+    ];
+  },
+};
+
+export default nextConfig;
