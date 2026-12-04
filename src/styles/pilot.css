@@ -498,3 +498,30 @@ html[data-theme="dark"] .site-shell .tool-interface :is(.text-slate-500,.text-sl
 .refresh-tool-privacy { margin-top:14px; font-size:13px; color:var(--muted); }
 .refresh-header .site-header-inner { width:min(1560px,calc(100% - 32px)); }
 @media(max-width:480px) { .refresh-header .site-header-inner { gap:5px; } .refresh-theme-toggle,.refresh-search-link { width:36px; } .refresh-header .brand { gap:6px; } .refresh-header .brand-name { font-size:17px; } .site-shell .tool-heading .tool-icon-large { width:40px;height:40px; } }
+
+/* Workspace polish: existing controls, inputs and processing handlers remain unchanged. */
+.site-shell .pilot-pdf-picker { border:1px dashed var(--control-line); padding:clamp(16px,3vw,28px); border-radius:16px; background:var(--surface-soft); }
+.site-shell .pilot-pdf-picker > label { font-size:1rem; color:var(--ink); }
+.site-shell .pilot-pdf-picker #pdf-files { background:var(--surface); color:var(--ink); min-height:54px; }
+.site-shell .pilot-pdf-picker #pdf-files::file-selector-button { background:#087e41; color:white; border-radius:8px; min-height:38px; cursor:pointer; }
+.site-shell .pdf-selection { background:var(--surface)!important; }
+.site-shell .pdf-selection li { border:1px solid var(--line); padding:10px; border-radius:10px; }
+.site-shell .pdf-file-name { min-width:0; font-weight:650; }
+.site-shell .image-workbench > div:first-child { padding:clamp(20px,4vw,36px); border-radius:16px; }
+.site-shell .image-workbench label[for^="image-file-"] { display:inline-flex; align-items:center; justify-content:center; min-height:46px; padding:10px 20px; border-radius:10px; background:#087e41; color:white; text-decoration:none; }
+.site-shell .image-workbench label[for^="image-file-"]:hover { background:#066536; }
+.site-shell .image-workbench input[type="range"] { accent-color:#087e41; }
+.site-shell .image-workbench .workbench-result { border-radius:14px; padding:clamp(14px,2.5vw,22px); }
+.site-shell .bmi-result { border-radius:16px; background:linear-gradient(135deg,#0b214b,#1b4079); padding:clamp(18px,3vw,28px); }
+.site-shell .bmi-number { font-variant-numeric:tabular-nums; color:#c5f477; }
+.site-shell .bmi-reference { border:1px solid var(--line); padding:16px; }
+.site-shell .bmi-scale-bands { height:14px; }
+.site-shell .pilot-word-stats > div { border:1px solid var(--line); border-radius:12px; padding:12px; }
+.site-shell .pilot-word-stats > div:nth-child(-n+2) { background:var(--notice-surface)!important; }
+.site-shell .pilot-word-editor textarea { line-height:1.65; }
+@media(max-width:480px) {
+  .site-shell .pilot-pdf-picker { padding:12px; }
+  .site-shell .pilot-pdf-picker #pdf-files { padding:6px; }
+  .site-shell .pdf-selection li { padding:7px; }
+  .site-shell .pilot-word-stats > div { padding:7px; }
+}
