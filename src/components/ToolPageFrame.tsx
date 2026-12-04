@@ -1,4 +1,6 @@
+import ToolGlyph from './ToolGlyph';
 import React from 'react';
+import { useRouter } from 'next/router';
 import Link from 'next/link';
 import Head from 'next/head';
 import { categoryLandingPages } from '../lib/product-tools';
@@ -15,7 +17,8 @@ type ToolPageFrameProps = {
   children: React.ReactNode;
 };
 
-export default function ToolPageFrame({ title, category, description, icon, instructions, relatedHref, relatedTitle, faqs, children }: ToolPageFrameProps) {
+export default function ToolPageFrame({ title, category, description, instructions, relatedHref, relatedTitle, faqs, children }: ToolPageFrameProps) {
+  const router = useRouter();
   const categoryPage = categoryLandingPages.find(({ title }) => title === category);
   return (
     <>
@@ -29,7 +32,7 @@ export default function ToolPageFrame({ title, category, description, icon, inst
         <Link href="/">Home</Link><span aria-hidden="true">/</span>{categoryPage ? <Link href={categoryPage.href}>{category}</Link> : <span>{category}</span>}<span aria-hidden="true">/</span><span aria-current="page">{title}</span>
       </nav>
       <header className="tool-heading">
-        <span className={`tool-icon-large refresh-icon-${categoryPage?.slug ?? "developer"}`} aria-hidden="true">{icon}</span>
+        <span className={`tool-icon-large refresh-icon-${categoryPage?.slug ?? "developer"}`} aria-hidden="true"><ToolGlyph href={router.pathname} category={categoryPage?.slug} /></span>
         <div>
           <p className="eyebrow">{category}</p>
           <h1>{title}</h1>
