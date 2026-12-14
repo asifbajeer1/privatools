@@ -48,20 +48,21 @@ test('robots omit the sitemap reference unless a valid HTTPS URL is configured',
   );
 });
 
-test('sitemap includes all 29 tools, six category pages, homepage, about, privacy and terms', () => {
+test('sitemap includes all 29 tools, six category pages, homepage, about, contact, privacy and terms', () => {
   const routes = getSitemapRoutes();
-  assert.equal(routes.length, 39);
+  assert.equal(routes.length, 40);
+  assert.ok(routes.includes('/contact'));
   assert.equal(routes[0], '/');
-  assert.equal(new Set(routes).size, 39);
+  assert.equal(new Set(routes).size, 40);
   assert.deepEqual(routes.filter((route) => route.startsWith('/categories/')), [
     '/categories/pdf', '/categories/image', '/categories/text', '/categories/excel', '/categories/calculators', '/categories/developer',
   ]);
-  assert.equal(routes.at(-3), '/about');
+  assert.deepEqual(routes.slice(-4), ['/about', '/contact', '/privacy', '/terms']);
   assert.equal(routes.at(-2), '/privacy');
   assert.equal(routes.at(-1), '/terms');
 
   const xml = buildSitemapXml(new URL('https://canonical.example'));
-  assert.equal(xml.match(/<url>/g)?.length, 39);
+  assert.equal(xml.match(/<url>/g)?.length, 40);
   assert.match(xml, /<loc>https:\/\/canonical\.example\/privacy<\/loc>/);
 });
 
@@ -70,11 +71,12 @@ test('sitemap XML escapes text safely', () => {
 });
 
 test('release headers are opt-in and reject unsafe release identifiers', async () => {
-  const keys = ['PRIVATOOLS_BUILD_ID', 'PRIVATOOLS_PREVIEW'];
+  const keys = ['PRIVATOOLS_BUILD_ID', 'PRIVATOOLS_PREVIEW', 'SITE_URL'];
   const saved = keys.map((key) => process.env[key]);
   const configPath = '../next.config.mjs';
   try {
     for (const key of keys) delete process.env[key];
+    process.env.SITE_URL = 'https://www.privatools.click';
     let next = (await import(`${configPath}?p01-default`)).default;
     let headers = (await next.headers())[0].headers;
     assert.equal(headers.some(({ key }) => key === 'X-Robots-Tag' || key === 'X-PrivaTools-Build'), false);
@@ -90,6 +92,35 @@ test('release headers are opt-in and reject unsafe release identifiers', async (
 
     process.env.PRIVATOOLS_BUILD_ID = 'invalid value';
     await assert.rejects(import(`${configPath}?p01-invalid`), /PRIVATOOLS_BUILD_ID must contain/);
+  } finally {
+    for (const [index, key] of keys.entries()) {
+      if (saved[index] === undefined) delete process.env[key];
+      else process.env[key] = saved[index];
+    }
+  }
+});
+
+test('AdSense snippet is opt-in and its CSP exception is scoped to the homepage', async () => {
+  const keys = ['ADSENSE_VERIFICATION_SNIPPET', 'ADSENSE_PUBLISHER_ID', 'PRIVATOOLS_PREVIEW'];
+  const saved = keys.map((key) => process.env[key]);
+  const configPath = '../next.config.mjs';
+  try {
+    process.env.ADSENSE_PUBLISHER_ID = 'ca-pub-1234567890123456';
+    delete process.env.ADSENSE_VERIFICATION_SNIPPET;
+    delete process.env.PRIVATOOLS_PREVIEW;
+    let config = (await import(`${configPath}?ads-snippet-off`)).default;
+    assert.equal(config.env.ADSENSE_VERIFICATION_SNIPPET, '0');
+    process.env.ADSENSE_VERIFICATION_SNIPPET = '1';
+    config = (await import(`${configPath}?ads-snippet-on`)).default;
+    assert.equal(config.env.ADSENSE_VERIFICATION_SNIPPET, '1');
+    const [global, homepage] = await config.headers();
+    assert.equal(homepage.source, '/');
+    assert.ok(homepage.headers[0].value.includes('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js'));
+    assert.ok(!global.headers.some(({ value }) => value.includes('googlesyndication.com')));
+    process.env.PRIVATOOLS_PREVIEW = '1';
+    config = (await import(`${configPath}?ads-snippet-preview`)).default;
+    assert.equal(config.env.ADSENSE_VERIFICATION_SNIPPET, '0');
+    assert.equal(config.env.ADSENSE_PUBLISHER_ID, '');
   } finally {
     for (const [index, key] of keys.entries()) {
       if (saved[index] === undefined) delete process.env[key];

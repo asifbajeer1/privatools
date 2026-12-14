@@ -19,7 +19,7 @@ export default function TextToolPage({ title, category = 'Text tools', descripti
   return (
     <SiteLayout prototype={prototype ?? true} footerNote="Text and developer utilities run locally in your browser tab.">
       <Head>
-        <title>{title} | PrivaTools</title>
+        <title>{`${title} | PrivaTools`}</title>
         <meta name="description" content={`${description} Process locally in your browser with PrivaTools.`} />
       </Head>
       <ToolPageFrame title={title} category={category} description={description} icon={icon} instructions={instructions} relatedHref={relatedHref} relatedTitle={relatedTitle} faqs={[

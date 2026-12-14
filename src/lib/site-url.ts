@@ -43,7 +43,7 @@ export function escapeXmlText(value: string): string {
 }
 
 export function getSitemapRoutes(): string[] {
-  return ['/', ...categoryLandingPages.map(({ href }) => href), ...productTools.map((tool) => tool.href), '/about', '/privacy', '/terms'];
+  return ['/', ...categoryLandingPages.map(({ href }) => href), ...productTools.map((tool) => tool.href), '/about', '/contact', '/privacy', '/terms'];
 }
 
 export function buildSitemapXml(siteUrl: URL): string {

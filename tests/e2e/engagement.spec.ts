@@ -61,6 +61,7 @@ for (const category of ['Suggestion', 'Report a problem', 'Other']) {
         return;
       }
       const body = request.postDataJSON();
+      expect(body.pagePath).toBe('/text/word-counter');
       expect(body.category).toBe(category);
       expect(body.message).toBe('Add a second example.');
       expect(body.email).toBe('visitor@example.test');
@@ -71,10 +72,10 @@ for (const category of ['Suggestion', 'Report a problem', 'Other']) {
       }
       await route.fulfill(requestIds.length === 1
         ? { status: 502, json: { status: 'failed' } }
-        : { json: { status: 'accepted' } });
+        : { json: { status: 'accepted', reference: body.requestId } });
     });
 
-    await page.goto('/');
+    await page.goto('/contact?page=/text/word-counter');
     const form = page.getByRole('form', { name: 'Send feedback' });
     const comment = form.getByLabel('What would you like us to improve?');
     const type = form.getByLabel('Feedback type (optional)');
@@ -92,7 +93,7 @@ for (const category of ['Suggestion', 'Report a problem', 'Other']) {
       expect(requestIds).toHaveLength(attempt);
     }
     await send.click();
-    await expect(form.getByRole('status')).toHaveText('Thank you! Your feedback has been sent.');
+    await expect(form.getByRole('status')).toHaveText(`Thank you! Your feedback has been sent. Reference ${requestIds[0]}.`);
     await expect(comment).toHaveValue('');
     await expect(email).toHaveValue('');
     await expect(type).toHaveValue('');

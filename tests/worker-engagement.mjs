@@ -3,14 +3,13 @@ import { randomUUID } from 'node:crypto';
 import { readFile, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { chromium } from '@playwright/test';
 import { Miniflare, convertV4MiniflareOptions } from 'miniflare';
 
 if (!process.argv[2]) throw new Error('Pass the path to the Wrangler dry-run worker.js bundle.');
 const scriptPath = resolve(process.argv[2]);
 const origin = 'https://privatools.example.test';
 const storage = await mkdtemp(join(tmpdir(), 'privatools-d1-'));
-const outgoing = [];
-let reject = false;
 const options = {
   name: 'privatools',
   scriptPath,
@@ -21,20 +20,15 @@ const options = {
   bindings: {
     SITE_URL: origin,
     PRIVATOOLS_HMAC_KEY: 'local-test-only-stable-secret-at-least-32-bytes',
-    RESEND_API_KEY: 'local-test-not-a-provider-key',
-    FEEDBACK_FROM: 'sender@example.test',
-    FEEDBACK_TO: 'inbox@example.test',
+    FEEDBACK_ENABLED: '1',
+    FEEDBACK_HMAC_KEY: 'local-test-only-feedback-secret-at-least-32-bytes',
   },
-  d1Databases: { PRIVATOOLS_DB: 'engagement-test-db' },
+  d1Databases: { PRIVATOOLS_DB: 'engagement-test-db', FEEDBACK_DB: 'feedback-test-db' },
   serviceBindings: {
     ASSETS: () => new Response(null, { status: 404 }),
     WORKER_SELF_REFERENCE: 'privatools',
   },
-  outboundService: async (req) => {
-    assert.equal(req.url, 'https://api.resend.com/emails');
-    outgoing.push(await req.json());
-    return reject ? Response.json({ error: 'local simulated rejection' }, { status: 403 }) : Response.json({ id: 'fake-local-id' });
-  },
+  outboundService: (req) => { throw new Error(`Unexpected outbound request to ${new URL(req.url).origin}`); },
 };
 const startRuntime = () => new Miniflare(convertV4MiniflareOptions({
   workers: [options], resourcePersistencePath: storage, telemetry: { enabled: false },
@@ -75,21 +69,55 @@ try {
   assert.match(stats.since, /^\d{4}-\d{2}-\d{2}$/);
   console.log('Worker + D1: consent POST, reload deduplication, bot and GPC exclusion, origin checks and persistence across restart passed');
 
+  assert.deepEqual(await (await request('/api/feedback')).json(), { available: false });
+  const feedbackDb = await runtime.getD1Database('FEEDBACK_DB');
+  const feedbackSql = await readFile(new URL('../migrations/0002_feedback.sql', import.meta.url), 'utf8');
+  for (const statement of (sql + feedbackSql).split(';').map((line) => line.trim()).filter(Boolean)) {
+    await feedbackDb.prepare(statement).run();
+  }
   assert.deepEqual(await (await request('/api/feedback')).json(), { available: true });
-  const sample = { category: 'Suggestion', message: 'Harmless local Worker test.', email: 'visitor@example.test', website: '', requestId: randomUUID() };
+  const sample = { category: 'Suggestion', message: "Harmless 'local' Worker test.", email: 'visitor@example.test', website: '', requestId: randomUUID(), pagePath: '/pdf/merge' };
   assert.equal((await request('/api/feedback', { ...sample, website: 'spam' })).status, 400);
+  assert.equal((await request('/api/feedback', { ...sample, pagePath: '/pdf/merge?private=1' })).status, 400);
   assert.equal((await request('/api/feedback', sample, { origin: 'https://other.example.test' })).status, 403);
-  assert.equal(outgoing.length, 0);
-  assert.deepEqual(await (await request('/api/feedback', sample)).json(), { status: 'accepted' });
-  assert.equal(outgoing[0].text, sample.message);
-  assert.equal(outgoing[0].reply_to, sample.email);
-  reject = true;
-  assert.equal((await request('/api/feedback', { ...sample, requestId: randomUUID() })).status, 502);
-  await request('/api/feedback', { ...sample, requestId: randomUUID() });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    assert.deepEqual(await (await request('/api/feedback', sample)).json(), { status: 'accepted', reference: sample.requestId });
+  }
+  assert.equal((await request('/api/feedback', { ...sample, message: 'Different' })).status, 409);
+  const row = await feedbackDb.prepare('SELECT * FROM feedback WHERE reference = ?').bind(sample.requestId).first();
+  assert.equal(row.page_path, sample.pagePath);
+  assert.equal(row.email, sample.email);
+  assert.equal(row.message, sample.message);
+  assert.ok(Number.isFinite(Date.parse(row.submitted_at)));
+  assert.equal(await feedbackDb.prepare('SELECT count(*) AS count FROM feedback').first('count'), 1);
   await request('/api/feedback', { ...sample, requestId: randomUUID() });
   assert.equal((await request('/api/feedback', { ...sample, requestId: randomUUID() })).status, 429);
-  assert.equal(outgoing.length, 4);
-  console.log('Worker feedback: validation, provider request, synthetic acceptance and rejection, and D1 rate limit passed. No email sent.');
+  console.log('Worker feedback: migration readiness, validation, idempotency, conflict, private D1 persistence and limits passed.');
+
+  if (process.env.PLAYWRIGHT_BASE_URL) {
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      await page.route('**/api/feedback', async (route) => {
+        const postData = route.request().postDataJSON() ?? undefined;
+        const response = await request('/api/feedback', postData, { 'cf-connecting-ip': '192.0.2.11' });
+        await route.fulfill({ status: response.status, contentType: 'application/json', body: await response.text() });
+      });
+      await page.goto(new URL('/contact?page=%2Fpdf%2Fmerge', process.env.PLAYWRIGHT_BASE_URL).href);
+      const form = page.getByRole('form', { name: 'Send feedback' });
+      await form.getByLabel('Feedback type').selectOption('Suggestion');
+      await form.getByRole('textbox', { name: 'What would you like us to improve?' }).fill('Synthetic browser-to-D1 check');
+      await form.getByRole('button', { name: 'Send feedback' }).click();
+      const status = form.getByRole('status');
+      await status.filter({ hasText: /Reference [a-f0-9-]+/ }).waitFor();
+      const reference = (await status.textContent()).match(/Reference ([a-f0-9-]+)/)[1];
+      const submission = await feedbackDb.prepare('SELECT message, email, page_path FROM feedback WHERE reference = ?').bind(reference).first();
+      assert.deepEqual(submission, { message: 'Synthetic browser-to-D1 check', email: '', page_path: '/pdf/merge' });
+      console.log('Chromium feedback form → bundled Worker → D1 row passed with a displayed reference.');
+    } finally {
+      await browser.close();
+    }
+  }
 } finally {
   await runtime?.dispose();
   await rm(storage, { recursive: true, force: true });

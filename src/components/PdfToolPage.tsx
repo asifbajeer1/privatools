@@ -217,7 +217,7 @@ export default function PdfToolPage({ task }: { task: PdfTask }) {
   return (
     <SiteLayout prototype footerNote="PDF processing runs in a temporary browser worker.">
       <Head>
-        <title>{config.title} | PrivaTools</title>
+        <title>{`${config.title} | PrivaTools`}</title>
         <meta name="description" content={`${config.description} Files are processed in a browser worker with stated size limits.`} />
       </Head>
       <ToolPageFrame
