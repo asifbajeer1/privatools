@@ -1,0 +1,1193 @@
+{
+  "batch": "PRODUCT-01",
+  "date": "2026-12-15",
+  "baseline": "73a8351",
+  "weights": {
+    "demand": 35,
+    "feasibility": 25,
+    "repeat": 15,
+    "commercial": 15,
+    "privacy": 10
+  },
+  "rating_scale": "1–5 subjective planning estimates; score = weighted sum / 5; not measured usage",
+  "sources": {
+    "K1": "https://www.semrush.com/website/ilovepdf.com/overview/ — India June 2026: JPG to PDF 6.12M; PDF to Word 5M; PDF to JPG 4.09M estimated monthly searches.",
+    "K2": "https://www.semrush.com/website/smallpdf.com/overview/ — compress PDF appeared in search excerpt (2.24M); detailed period not confirmed, no comparable volume assigned.",
+    "K3": "https://www.semrush.com/website/smallpdf.com/overview/ — India June 2026: merge PDF and Word to PDF each 3.35M estimated searches.",
+    "K5": "https://www.semrush.com/website/iloveimg.com/overview/ — India June 2026: resize 1.22M; photo compressor 823K; compress image 368K; upscale image and WebP to JPG each 246K.",
+    "C": "Competitor catalog or pricing proxy: https://tools.pdf24.org/en/all-tools ; https://smallpdf.com/pricing ; https://www.ilovepdf.com/pricing ; https://www.iloveimg.com/pricing . No per-tool usage evidence.",
+    "H": "Product hypothesis based on practical use cases; no tool-specific search estimate verified in this audit."
+  },
+  "tools": [
+    {
+      "category": "PDF",
+      "route": "/pdf/merge",
+      "name": "PDF Merge",
+      "status": "existing",
+      "decision": "Keep",
+      "priority": "P0",
+      "ratings": [
+        5,
+        5,
+        4,
+        3,
+        5
+      ],
+      "score": 91.0,
+      "evidence": "K3",
+      "acceptance": "Core workflow; keep separate entry point."
+    },
+    {
+      "category": "PDF",
+      "route": "/pdf/split",
+      "name": "PDF Split",
+      "status": "existing",
+      "decision": "Keep",
+      "priority": "P1",
+      "ratings": [
+        4,
+        5,
+        3,
+        3,
+        5
+      ],
+      "score": 81.0,
+      "evidence": "C",
+      "acceptance": "Distinct multi-output workflow."
+    },
+    {
+      "category": "PDF",
+      "route": "/pdf/rotate",
+      "name": "PDF Rotate",
+      "status": "existing",
+      "decision": "Keep",
+      "priority": "P1",
+      "ratings": [
+        3,
+        5,
+        3,
+        2,
+        5
+      ],
+      "score": 71.0,
+      "evidence": "C",
+      "acceptance": "Retain; share organizer engine."
+    },
+    {
+      "category": "PDF",
+      "route": "/pdf/extract-pages",
+      "name": "PDF Page Extractor",
+      "status": "existing",
+      "decision": "Keep",
+      "priority": "P1",
+      "ratings": [
+        4,
+        5,
+        3,
+        3,
+        5
+      ],
+      "score": 81.0,
+      "evidence": "C",
+      "acceptance": "Distinct selection/export intent."
+    },
+    {
+      "category": "PDF",
+      "route": "/pdf/delete-pages",
+      "name": "Delete PDF Pages",
+      "status": "existing",
+      "decision": "Keep",
+      "priority": "P1",
+      "ratings": [
+        3,
+        5,
+        3,
+        2,
+        5
+      ],
+      "score": 71.0,
+      "evidence": "C",
+      "acceptance": "Retain; share organizer engine."
+    },
+    {
+      "category": "PDF",
+      "route": "/pdf/jpg-to-pdf",
+      "name": "JPG to PDF",
+      "status": "existing",
+      "decision": "Upgrade",
+      "priority": "P0",
+      "ratings": [
+        5,
+        5,
+        4,
+        3,
+        5
+      ],
+      "score": 91.0,
+      "evidence": "K1",
+      "acceptance": "Add PNG/WebP, order, margins, orientation."
+    },
+    {
+      "category": "Image",
+      "route": "/image/compress",
+      "name": "Image Compressor",
+      "status": "existing",
+      "decision": "Upgrade",
+      "priority": "P0",
+      "ratings": [
+        5,
+        5,
+        4,
+        4,
+        5
+      ],
+      "score": 94.0,
+      "evidence": "K5",
+      "acceptance": "Target KB, size comparison, bounded batch processing."
+    },
+    {
+      "category": "Image",
+      "route": "/image/resize",
+      "name": "Image Resizer",
+      "status": "existing",
+      "decision": "Upgrade",
+      "priority": "P0",
+      "ratings": [
+        5,
+        5,
+        4,
+        3,
+        5
+      ],
+      "score": 91.0,
+      "evidence": "K5",
+      "acceptance": "Presets, aspect ratio, batch later."
+    },
+    {
+      "category": "Image",
+      "route": "/image/convert",
+      "name": "Image Format Converter",
+      "status": "existing",
+      "decision": "Upgrade",
+      "priority": "P0",
+      "ratings": [
+        4,
+        5,
+        4,
+        3,
+        5
+      ],
+      "score": 84.0,
+      "evidence": "K5",
+      "acceptance": "Format presets and transparent-background handling."
+    },
+    {
+      "category": "Image",
+      "route": "/image/crop",
+      "name": "Image Cropper",
+      "status": "existing",
+      "decision": "Upgrade",
+      "priority": "P1",
+      "ratings": [
+        3,
+        5,
+        3,
+        2,
+        5
+      ],
+      "score": 71.0,
+      "evidence": "C",
+      "acceptance": "Interactive selection, aspect presets, keyboard access."
+    },
+    {
+      "category": "Text",
+      "route": "/text/word-counter",
+      "name": "Word & Character Counter",
+      "status": "existing",
+      "decision": "Upgrade",
+      "priority": "P1",
+      "ratings": [
+        4,
+        5,
+        4,
+        2,
+        5
+      ],
+      "score": 81.0,
+      "evidence": "H",
+      "acceptance": "Reading time and meaningful limits; no duplicate counter."
+    },
+    {
+      "category": "Text",
+      "route": "/text/case-converter",
+      "name": "Case Converter",
+      "status": "existing",
+      "decision": "Keep",
+      "priority": "P2",
+      "ratings": [
+        3,
+        5,
+        3,
+        1,
+        5
+      ],
+      "score": 68.0,
+      "evidence": "H",
+      "acceptance": "Cheap utility; retain."
+    },
+    {
+      "category": "Text",
+      "route": "/text/text-cleaner",
+      "name": "Text Cleaner",
+      "status": "existing",
+      "decision": "Upgrade",
+      "priority": "P2",
+      "ratings": [
+        3,
+        5,
+        4,
+        2,
+        5
+      ],
+      "score": 74.0,
+      "evidence": "H",
+      "acceptance": "Find/replace may share workbench."
+    },
+    {
+      "category": "Text",
+      "route": "/text/compare",
+      "name": "Text Comparison",
+      "status": "existing",
+      "decision": "Keep",
+      "priority": "P2",
+      "ratings": [
+        3,
+        5,
+        3,
+        2,
+        5
+      ],
+      "score": 71.0,
+      "evidence": "H",
+      "acceptance": "Distinct comparison workflow."
+    },
+    {
+      "category": "Text",
+      "route": "/text/json-formatter",
+      "name": "JSON Formatter",
+      "status": "existing",
+      "decision": "Move category",
+      "priority": "P1",
+      "ratings": [
+        4,
+        5,
+        5,
+        2,
+        5
+      ],
+      "score": 84.0,
+      "evidence": "H",
+      "acceptance": "Classify under Developer; retain route."
+    },
+    {
+      "category": "Text",
+      "route": "/text/lorem-ipsum",
+      "name": "Lorem Ipsum Generator",
+      "status": "existing",
+      "decision": "Review",
+      "priority": "P2",
+      "ratings": [
+        2,
+        5,
+        2,
+        1,
+        5
+      ],
+      "score": 58.0,
+      "evidence": "H",
+      "acceptance": "Keep until usage evidence warrants pruning."
+    },
+    {
+      "category": "Excel & Data",
+      "route": "/excel/csv-cleaner",
+      "name": "CSV Cleaner",
+      "status": "existing",
+      "decision": "Upgrade",
+      "priority": "P1",
+      "ratings": [
+        3,
+        5,
+        5,
+        4,
+        5
+      ],
+      "score": 83.0,
+      "evidence": "H",
+      "acceptance": "Unified workbench with explicit formula safety."
+    },
+    {
+      "category": "Excel & Data",
+      "route": "/excel/csv-to-json",
+      "name": "CSV to JSON",
+      "status": "existing",
+      "decision": "Keep",
+      "priority": "P1",
+      "ratings": [
+        3,
+        5,
+        4,
+        3,
+        5
+      ],
+      "score": 77.0,
+      "evidence": "H",
+      "acceptance": "Retain dedicated intent."
+    },
+    {
+      "category": "Excel & Data",
+      "route": "/excel/json-to-csv",
+      "name": "JSON to CSV",
+      "status": "existing",
+      "decision": "Keep",
+      "priority": "P1",
+      "ratings": [
+        3,
+        5,
+        4,
+        3,
+        5
+      ],
+      "score": 77.0,
+      "evidence": "H",
+      "acceptance": "Retain dedicated intent."
+    },
+    {
+      "category": "Excel & Data",
+      "route": "/excel/duplicate-rows",
+      "name": "Duplicate Rows Remover",
+      "status": "existing",
+      "decision": "Consolidate candidate",
+      "priority": "P2",
+      "ratings": [
+        2,
+        5,
+        3,
+        2,
+        5
+      ],
+      "score": 64.0,
+      "evidence": "H",
+      "acceptance": "Merge into CSV Cleaner only after parity and redirect."
+    },
+    {
+      "category": "Excel & Data",
+      "route": "/excel/formatter",
+      "name": "CSV Formatter",
+      "status": "existing",
+      "decision": "Consolidate candidate",
+      "priority": "P2",
+      "ratings": [
+        2,
+        5,
+        3,
+        2,
+        5
+      ],
+      "score": 64.0,
+      "evidence": "H",
+      "acceptance": "Preserve delimiter options and export behavior."
+    },
+    {
+      "category": "Calculators",
+      "route": "/calculators/age",
+      "name": "Age Calculator",
+      "status": "existing",
+      "decision": "Keep",
+      "priority": "P1",
+      "ratings": [
+        4,
+        5,
+        2,
+        1,
+        5
+      ],
+      "score": 72.0,
+      "evidence": "H",
+      "acceptance": "Useful general calculator."
+    },
+    {
+      "category": "Calculators",
+      "route": "/calculators/bmi",
+      "name": "BMI Calculator",
+      "status": "existing",
+      "decision": "Keep",
+      "priority": "P1",
+      "ratings": [
+        4,
+        5,
+        2,
+        1,
+        5
+      ],
+      "score": 72.0,
+      "evidence": "H",
+      "acceptance": "Retain adult reference and limitations."
+    },
+    {
+      "category": "Calculators",
+      "route": "/calculators/discount",
+      "name": "Discount Calculator",
+      "status": "existing",
+      "decision": "Keep",
+      "priority": "P2",
+      "ratings": [
+        3,
+        5,
+        3,
+        1,
+        5
+      ],
+      "score": 68.0,
+      "evidence": "H",
+      "acceptance": "Maintain rounding and currency-neutral output."
+    },
+    {
+      "category": "Calculators",
+      "route": "/calculators/percentage",
+      "name": "Percentage Calculator",
+      "status": "existing",
+      "decision": "Keep",
+      "priority": "P1",
+      "ratings": [
+        4,
+        5,
+        4,
+        1,
+        5
+      ],
+      "score": 78.0,
+      "evidence": "H",
+      "acceptance": "High practical relevance."
+    },
+    {
+      "category": "Calculators",
+      "route": "/calculators/unit-converter",
+      "name": "Unit Converter",
+      "status": "existing",
+      "decision": "Upgrade",
+      "priority": "P1",
+      "ratings": [
+        4,
+        5,
+        4,
+        1,
+        5
+      ],
+      "score": 78.0,
+      "evidence": "H",
+      "acceptance": "Extend units rather than create duplicate tools."
+    },
+    {
+      "category": "Developer",
+      "route": "/developer/base64",
+      "name": "Base64 Encoder & Decoder",
+      "status": "existing",
+      "decision": "Keep",
+      "priority": "P2",
+      "ratings": [
+        3,
+        5,
+        4,
+        1,
+        5
+      ],
+      "score": 71.0,
+      "evidence": "H",
+      "acceptance": "Preserve UTF-8 correctness."
+    },
+    {
+      "category": "Developer",
+      "route": "/developer/url-encoder",
+      "name": "URL Encoder & Decoder",
+      "status": "existing",
+      "decision": "Keep",
+      "priority": "P2",
+      "ratings": [
+        3,
+        5,
+        4,
+        1,
+        5
+      ],
+      "score": 71.0,
+      "evidence": "H",
+      "acceptance": "Retain component encoding."
+    },
+    {
+      "category": "Developer",
+      "route": "/developer/uuid",
+      "name": "UUID Generator",
+      "status": "existing",
+      "decision": "Review",
+      "priority": "P2",
+      "ratings": [
+        2,
+        5,
+        3,
+        1,
+        5
+      ],
+      "score": 61.0,
+      "evidence": "H",
+      "acceptance": "Retain while cheap; measure use."
+    },
+    {
+      "category": "PDF",
+      "route": null,
+      "name": "PDF to JPG & PNG",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P0",
+      "ratings": [
+        5,
+        4,
+        4,
+        3,
+        5
+      ],
+      "score": 86.0,
+      "evidence": "K1",
+      "acceptance": "PDF rendering, page selection, resolution, per-page export."
+    },
+    {
+      "category": "PDF",
+      "route": null,
+      "name": "PDF to Text",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P0",
+      "ratings": [
+        4,
+        4,
+        4,
+        3,
+        5
+      ],
+      "score": 79.0,
+      "evidence": "C",
+      "acceptance": "Native text extraction only; flag scanned pages."
+    },
+    {
+      "category": "PDF",
+      "route": null,
+      "name": "PDF Compressor",
+      "status": "candidate",
+      "decision": "Prototype",
+      "priority": "R&D",
+      "ratings": [
+        5,
+        2,
+        4,
+        5,
+        4
+      ],
+      "score": 80.0,
+      "evidence": "K2",
+      "acceptance": "Test image-heavy and text PDFs; no silent rasterization or false savings."
+    },
+    {
+      "category": "PDF",
+      "route": null,
+      "name": "PDF Page Organizer",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P0",
+      "ratings": [
+        4,
+        4,
+        4,
+        4,
+        5
+      ],
+      "score": 82.0,
+      "evidence": "C",
+      "acceptance": "Thumbnail reorder, rotate, delete; keyboard support."
+    },
+    {
+      "category": "PDF",
+      "route": null,
+      "name": "PDF Watermark",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P1",
+      "ratings": [
+        3,
+        5,
+        3,
+        3,
+        5
+      ],
+      "score": 74.0,
+      "evidence": "C",
+      "acceptance": "Text/image stamp, opacity and range."
+    },
+    {
+      "category": "PDF",
+      "route": null,
+      "name": "Add PDF Page Numbers",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P1",
+      "ratings": [
+        3,
+        5,
+        3,
+        3,
+        5
+      ],
+      "score": 74.0,
+      "evidence": "C",
+      "acceptance": "Number style, offset, range, placement."
+    },
+    {
+      "category": "PDF",
+      "route": null,
+      "name": "Sign PDF",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P1",
+      "ratings": [
+        4,
+        4,
+        3,
+        4,
+        5
+      ],
+      "score": 79.0,
+      "evidence": "C",
+      "acceptance": "Visual signature only; no cryptographic signature claims."
+    },
+    {
+      "category": "PDF",
+      "route": null,
+      "name": "Crop PDF",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P1",
+      "ratings": [
+        3,
+        4,
+        3,
+        2,
+        5
+      ],
+      "score": 66.0,
+      "evidence": "C",
+      "acceptance": "Crop box is not secure redaction."
+    },
+    {
+      "category": "PDF",
+      "route": null,
+      "name": "PDF to Word",
+      "status": "candidate",
+      "decision": "Prototype",
+      "priority": "R&D",
+      "ratings": [
+        5,
+        1,
+        4,
+        5,
+        3
+      ],
+      "score": 73.0,
+      "evidence": "K1",
+      "acceptance": "Editable DOCX; test tables, columns, scripts and layout."
+    },
+    {
+      "category": "PDF",
+      "route": null,
+      "name": "Word to PDF",
+      "status": "candidate",
+      "decision": "Prototype",
+      "priority": "R&D",
+      "ratings": [
+        5,
+        1,
+        4,
+        5,
+        3
+      ],
+      "score": 73.0,
+      "evidence": "K3",
+      "acceptance": "Faithful layout/font rendering; no HTML approximation marketed as full conversion."
+    },
+    {
+      "category": "PDF",
+      "route": null,
+      "name": "Searchable PDF / OCR",
+      "status": "candidate",
+      "decision": "Prototype",
+      "priority": "R&D",
+      "ratings": [
+        4,
+        2,
+        4,
+        5,
+        4
+      ],
+      "score": 73.0,
+      "evidence": "C",
+      "acceptance": "OCR layer, language packs and search validation."
+    },
+    {
+      "category": "Image",
+      "route": null,
+      "name": "Rotate & Flip Image",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P1",
+      "ratings": [
+        3,
+        5,
+        3,
+        1,
+        5
+      ],
+      "score": 68.0,
+      "evidence": "C",
+      "acceptance": "Loss/quality and EXIF orientation checks."
+    },
+    {
+      "category": "Image",
+      "route": null,
+      "name": "Image Watermark",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P1",
+      "ratings": [
+        3,
+        5,
+        3,
+        3,
+        5
+      ],
+      "score": 74.0,
+      "evidence": "C",
+      "acceptance": "Preview, position, transparency."
+    },
+    {
+      "category": "Image",
+      "route": null,
+      "name": "Image to Text OCR",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P1",
+      "ratings": [
+        4,
+        3,
+        4,
+        4,
+        4
+      ],
+      "score": 75.0,
+      "evidence": "C",
+      "acceptance": "Local models, language support, confidence caveats."
+    },
+    {
+      "category": "Image",
+      "route": null,
+      "name": "HEIC to JPG",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P1",
+      "ratings": [
+        4,
+        3,
+        3,
+        3,
+        4
+      ],
+      "score": 69.0,
+      "evidence": "H",
+      "acceptance": "Check decoder licenses and browser support."
+    },
+    {
+      "category": "Image",
+      "route": null,
+      "name": "Passport Photo Maker",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P1",
+      "ratings": [
+        4,
+        4,
+        3,
+        3,
+        5
+      ],
+      "score": 76.0,
+      "evidence": "H",
+      "acceptance": "Country-specific dimensions; no approval guarantees."
+    },
+    {
+      "category": "Image",
+      "route": null,
+      "name": "Image Metadata Viewer & Remover",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P2",
+      "ratings": [
+        3,
+        3,
+        3,
+        2,
+        5
+      ],
+      "score": 61.0,
+      "evidence": "C",
+      "acceptance": "Verify actual metadata removal per format."
+    },
+    {
+      "category": "Image",
+      "route": null,
+      "name": "Background Remover",
+      "status": "candidate",
+      "decision": "Prototype",
+      "priority": "R&D",
+      "ratings": [
+        4,
+        2,
+        4,
+        5,
+        4
+      ],
+      "score": 73.0,
+      "evidence": "C",
+      "acceptance": "Local model licensing, RAM, edge quality."
+    },
+    {
+      "category": "Image",
+      "route": null,
+      "name": "Image Upscaler",
+      "status": "candidate",
+      "decision": "Prototype",
+      "priority": "R&D",
+      "ratings": [
+        4,
+        2,
+        3,
+        5,
+        4
+      ],
+      "score": 70.0,
+      "evidence": "K5",
+      "acceptance": "Distinguish interpolation from AI enhancement."
+    },
+    {
+      "category": "Image",
+      "route": null,
+      "name": "Image to SVG Vectorizer",
+      "status": "candidate",
+      "decision": "Prototype",
+      "priority": "R&D",
+      "ratings": [
+        3,
+        2,
+        3,
+        4,
+        4
+      ],
+      "score": 60.0,
+      "evidence": "H",
+      "acceptance": "True paths; test logos vs photographs."
+    },
+    {
+      "category": "Text",
+      "route": null,
+      "name": "Find & Replace Text",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P2",
+      "ratings": [
+        3,
+        5,
+        4,
+        2,
+        5
+      ],
+      "score": 74.0,
+      "evidence": "H",
+      "acceptance": "Prefer Text Cleaner feature if same workflow."
+    },
+    {
+      "category": "Text",
+      "route": null,
+      "name": "Word Frequency Analyzer",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P2",
+      "ratings": [
+        3,
+        5,
+        3,
+        2,
+        5
+      ],
+      "score": 71.0,
+      "evidence": "H",
+      "acceptance": "Prefer Word Counter feature if same workflow."
+    },
+    {
+      "category": "Text",
+      "route": null,
+      "name": "Text to Speech",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P2",
+      "ratings": [
+        4,
+        3,
+        3,
+        3,
+        3
+      ],
+      "score": 67.0,
+      "evidence": "H",
+      "acceptance": "Browser voices may be remote; disclose before use."
+    },
+    {
+      "category": "Excel & Data",
+      "route": null,
+      "name": "Excel to CSV",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P1",
+      "ratings": [
+        4,
+        4,
+        4,
+        4,
+        5
+      ],
+      "score": 82.0,
+      "evidence": "H",
+      "acceptance": "Sheet selection and dates/leading zeros; license review."
+    },
+    {
+      "category": "Excel & Data",
+      "route": null,
+      "name": "CSV to Excel",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P1",
+      "ratings": [
+        4,
+        4,
+        4,
+        4,
+        5
+      ],
+      "score": 82.0,
+      "evidence": "H",
+      "acceptance": "Real XLSX; preserve formula safety."
+    },
+    {
+      "category": "Excel & Data",
+      "route": null,
+      "name": "Spreadsheet Viewer",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P1",
+      "ratings": [
+        3,
+        3,
+        4,
+        3,
+        5
+      ],
+      "score": 67.0,
+      "evidence": "H",
+      "acceptance": "Read-only; reject unsafe/oversized files."
+    },
+    {
+      "category": "Excel & Data",
+      "route": null,
+      "name": "Excel File Merger",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P2",
+      "ratings": [
+        3,
+        3,
+        4,
+        4,
+        5
+      ],
+      "score": 70.0,
+      "evidence": "H",
+      "acceptance": "Explicit sheet vs row merging; schema conflicts."
+    },
+    {
+      "category": "Calculators",
+      "route": null,
+      "name": "Scientific Calculator",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P1",
+      "ratings": [
+        4,
+        4,
+        4,
+        1,
+        5
+      ],
+      "score": 73.0,
+      "evidence": "H",
+      "acceptance": "Safe expression parser; no eval."
+    },
+    {
+      "category": "Calculators",
+      "route": null,
+      "name": "GPA & CGPA Calculator",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P1",
+      "ratings": [
+        4,
+        5,
+        3,
+        1,
+        5
+      ],
+      "score": 75.0,
+      "evidence": "H",
+      "acceptance": "Configurable grading; no universal scale claim."
+    },
+    {
+      "category": "Calculators",
+      "route": null,
+      "name": "Loan & EMI Calculator",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P2",
+      "ratings": [
+        4,
+        4,
+        3,
+        2,
+        5
+      ],
+      "score": 73.0,
+      "evidence": "H",
+      "acceptance": "Amortization and assumptions; not lending advice."
+    },
+    {
+      "category": "Calculators",
+      "route": null,
+      "name": "Date & Duration Calculator",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P1",
+      "ratings": [
+        3,
+        5,
+        4,
+        1,
+        5
+      ],
+      "score": 71.0,
+      "evidence": "H",
+      "acceptance": "Calendar and timezone semantics."
+    },
+    {
+      "category": "Calculators",
+      "route": null,
+      "name": "Calorie Calculator",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P2",
+      "ratings": [
+        4,
+        4,
+        3,
+        1,
+        5
+      ],
+      "score": 70.0,
+      "evidence": "H",
+      "acceptance": "Adult estimates; limitations and exclusions."
+    },
+    {
+      "category": "Developer",
+      "route": null,
+      "name": "QR Code Generator",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P0",
+      "ratings": [
+        4,
+        5,
+        4,
+        3,
+        5
+      ],
+      "score": 84.0,
+      "evidence": "H",
+      "acceptance": "Static codes; PNG/SVG exports, no tracking."
+    },
+    {
+      "category": "Developer",
+      "route": null,
+      "name": "Password Generator",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P1",
+      "ratings": [
+        4,
+        5,
+        3,
+        1,
+        5
+      ],
+      "score": 75.0,
+      "evidence": "H",
+      "acceptance": "Cryptographic randomness, no telemetry of secrets."
+    },
+    {
+      "category": "Developer",
+      "route": null,
+      "name": "Color Picker & Converter",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P2",
+      "ratings": [
+        3,
+        5,
+        4,
+        1,
+        5
+      ],
+      "score": 71.0,
+      "evidence": "H",
+      "acceptance": "HEX/RGB/HSL; accessible controls."
+    },
+    {
+      "category": "Developer",
+      "route": null,
+      "name": "Regular Expression Tester",
+      "status": "candidate",
+      "decision": "Consider build",
+      "priority": "P2",
+      "ratings": [
+        3,
+        3,
+        4,
+        2,
+        5
+      ],
+      "score": 64.0,
+      "evidence": "H",
+      "acceptance": "Worker timeouts; no arbitrary code execution."
+    }
+  ]
+}
