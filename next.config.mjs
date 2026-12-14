@@ -9,7 +9,21 @@ if (publisher && !/^ca-pub-[0-9]{16}$/.test(publisher)) {
 }
 
 const verificationSnippet = !isPreview && !!publisher && process.env.ADSENSE_VERIFICATION_SNIPPET === '1';
-const contentSecurityPolicy = "default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'";
+const baseContentSecurityPolicy = "default-src 'self'; base-uri 'none'; object-src 'none'; frame-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self'; manifest-src 'self'";
+
+
+const analyticsEnabled =
+  !isPreview &&
+  process.env.NODE_ENV === 'production' &&
+  process.env.CLOUDFLARE_WEB_ANALYTICS === '1' &&
+  process.env.SITE_URL?.trim() === 'https://privatools.click';
+
+const contentSecurityPolicy = analyticsEnabled
+  ? baseContentSecurityPolicy.replace(
+      "script-src 'self' 'unsafe-inline'",
+      "script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com/beacon.min.js"
+    )
+  : baseContentSecurityPolicy;
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
