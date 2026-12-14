@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Head from 'next/head';
 import SiteLayout from './SiteLayout';
+import MixedImagePdf from './MixedImagePdf';
 import ToolPageFrame, { LocalProcessingNote } from './ToolPageFrame';
 import type { PdfTask, PdfTaskOptions } from '../lib/pdf/operations';
 
@@ -45,7 +46,7 @@ const definitions: Record<PdfTask, ToolDefinition> = {
   'jpg-to-pdf': {
     task: 'jpg-to-pdf', title: 'JPG to PDF', description: 'Place JPEG images in one PDF, with one image per page in the chosen order.', icon: '▧',
     accept: '.jpg,.jpeg,image/jpeg', multiple: true, button: 'Create PDF', fileHelp: 'Choose 1–20 JPEG images. Each image becomes one page, in the order below.',
-    notes: ['Only JPEG images are supported. PNG, HEIC and animated images are not converted.', 'Page dimensions match each image’s pixel dimensions.'],
+    notes: ['The original JPEG workflow accepts JPEG only. For PNG and WebP, use the mixed-image converter below. HEIC and animated images are not supported.', 'Page dimensions match each image’s pixel dimensions.'],
   },
 };
 
@@ -299,6 +300,7 @@ export default function PdfToolPage({ task }: { task: PdfTask }) {
             <ul className="mt-3 space-y-2">{outputs.map((output, index) => <li key={output.name} className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white p-3"><span className="break-all text-sm">{task === 'split' && <strong className="block">Part {index + 1} of {outputs.length}</strong>}{output.name}</span><a className="button-primary" href={output.url} download={output.name}>Download PDF</a></li>)}</ul>
           </section>}
         </section>
+      {task === 'jpg-to-pdf' && <MixedImagePdf />}
       </ToolPageFrame>
     </SiteLayout>
   );

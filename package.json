@@ -13,17 +13,20 @@
     "test:e2e:firefox": "playwright test --project=firefox",
     "test:e2e:webkit": "playwright test --project=webkit",
     "test:e2e:cross-browser": "playwright test --project=firefox --project=webkit",
-    "lint": "eslint .",
+    "lint": "eslint . --ignore-pattern \"public/pdfjs-assets/**\"",
     "typecheck": "tsc --noEmit",
     "cf:build": "opennextjs-cloudflare build",
     "cf:preview": "node scripts/cloudflare-preview.mjs serve",
     "cf:preview:check": "node scripts/cloudflare-preview.mjs check",
-    "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
+    "cf:typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
+    "prebuild": "node scripts/prepare-pdfjs-assets.mjs",
+    "predev": "node scripts/prepare-pdfjs-assets.mjs"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "1.20.17",
     "next": "^16.4.6",
     "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "6.5.438",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

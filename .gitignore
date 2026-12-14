@@ -154,3 +154,6 @@ vite.config.ts.timestamp-*
 cloudflare-env.d.ts
 .dev.vars*
 !.dev.vars.example
+
+# Generated from locked PDF.js dependency
+/public/pdfjs-assets/

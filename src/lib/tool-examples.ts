@@ -1,4 +1,7 @@
 export const toolExamples: Record<string, string> = {
+  "/pdf/to-text": "Select a text-based PDF and download its embedded text as a TXT file.",
+  "/pdf/to-png": "Choose page 1 of a diagram and save it as a PNG image.",
+  "/pdf/to-jpg": "Select pages 1-2 of a report and export at 144 DPI for two JPEG images.",
   '/pdf/merge': 'Put a one-page cover before a three-page report. Move the cover to the top of the list and check that the four-page download starts with it.',
   '/pdf/split': 'Split a seven-page handout with three pages per part. You get two three-page parts followed by a one-page part.',
   '/pdf/rotate': 'If page 2 of a scanned form is sideways, select page 2 and turn it 90° in the direction needed to make the text upright.',
