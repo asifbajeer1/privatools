@@ -1,0 +1,187 @@
+PrivaTools Phase 0 and Phase 1 release record
+
+Scope: release baseline and Priority 1 repairs. The Direction A prototype
+and BMI redesign are separate work.
+
+Tracked work
+P0-01  Release identity, preview indexing and build identification
+P0-02  Origin-independent browser privacy assertions
+P1-01  JSON Formatter precision and repeated keys
+P1-02  JSON to CSV precision, own properties and output limits
+P1-03  Unit conversion domain, finite arithmetic and hydration
+P1-04  Discount rounding
+P1-05  Finite positive BMI
+P1-06  Percentage missing, undefined and out-of-range states
+P1-07  Single JPEG to PDF
+P1-08  Crop reset on image replacement
+P1-09  Visible keyboard focus on image selection
+P1-10  PDF catalog and related links, duplicate count and stale UI state
+
+Release baseline observed
+- Checkout /workspaces/privatools, branch feature/privatools-production-restoration,
+  HEAD 1e793230f810f5b544231c2252a622996c8a74cd.
+- Starting status snapshot listed 42 tracked changes (39 modifications and
+  three deletions), 26 untracked entries, and no staged changes. It included
+  prior app, tool, engagement, deployment, test, and
+  audit work. This phase builds on that state. Final working tree is mixed
+  with prior work and should be reviewed before selecting commit contents.
+- Cloudflare Workers with OpenNext is the intended runtime. wrangler.jsonc
+  defines assets and Worker self-reference. Netlify is a checked-in fallback
+  and does not supply the Cloudflare request bindings. The GitHub repository
+  declares no homepage and its checked commit has no combined status entries.
+- No approved production hostname, deployed commit, protected preview,
+  production redirects, or live storage/mail configuration could be verified.
+  Local Next previews use loopback and a synthetic sitemap origin. Wrangler
+  dry-run is local packaging evidence. No staging or production deploy occurred.
+- SITE_URL is the approved HTTPS origin setting; URL is the legacy fallback
+  for robots/sitemap. PRIVATOOLS_BUILD_ID is an optional non-sensitive build
+  identifier exposed via X-PrivaTools-Build. PRIVATOOLS_PREVIEW=1 enables the
+  build-time X-Robots-Tag noindex header and removes the robots sitemap hint.
+  Configure actual access protection separately for private deployments.
+- Cloudflare analytics and feedback require PRIVATOOLS_DB, the D1 migration,
+  SITE_URL, and PRIVATOOLS_HMAC_KEY. Feedback additionally requires the approved
+  recipient FEEDBACK_TO, verified FEEDBACK_FROM, and RESEND_API_KEY. No live
+  approved inbox or credential configuration was evidenced. The unconfigured
+  preview returns unavailable; local Worker integration uses simulated Resend.
+  Provider acceptance and inbox delivery are separate checks.
+
+Reconciliation
+- Already in the working tree: reject-changing JSON number/duplicate-key
+  policy; CSV own-property and projected-cell protections; finite BMI guard;
+  calculator overflow/domain guards and localized Unit Converter hydration;
+  percentage undefined states; adjusted PDF Split copy and Merge related
+  link; duplicate count in workspace; single-JPEG allowance; new source
+  crop resets and peer-focus-visible chooser styles; origin assertions use
+  configured Playwright baseURL. Existing implementation was kept and
+  exercised by regressions rather than duplicated.
+- Additional P1 changes: preserve the exact entered decimal through discount
+  rounding and avoid BigInt literals that failed this checkout's TypeScript
+  target; reject unit input that underflows before conversion; make a small
+  positive BMI display as below 0.1 instead of 0.0; calculate early calendar
+  years without JavaScript's 1900 adjustment. The unit and browser fixtures
+  reproduce the audited cases and exercise normal results as well.
+
+Saved checkpoint (local, uncommitted)
+- Lint, TypeScript checking, 61 unit tests, optimized Next.js/OpenNext build,
+  and Wrangler dry-run passed. The local Worker integration passed with
+  isolated D1 and simulated Resend acceptance/rejection; no live email sent.
+- All 21 focused browser checks passed across Chromium, Firefox, and WebKit.
+  They covered French hydration and conversion bounds, calculation result
+  states, JSON loss prevention, image chooser focus, crop replacement,
+  clearing duplicate counts, and one-/multi-image PDF output.
+- Full Chromium and alternate-port browser verification were still in
+  progress when this checkpoint was saved.
+
+Follow-up implementation and verification
+- BMI falls back to two divisions whenever squaring the height would round
+  in the subnormal range. A regression fixture checks the resulting 1.24 BMI.
+- Unit Converter formats large valid results in localized scientific notation
+  so the audited 1e308 km identity result fits a mobile viewport.
+- JSON Formatter labels malformed input explicitly and retains the browser's
+  parser detail alongside the message.
+- Browser fixtures exercise the exact extreme converter and percentage inputs,
+  malformed JSON, focus on all four image choosers in light and dark, 24×24
+  crop replacement at 320px, duplicate count invalidation on edit and Clear,
+  the PDF Merge related link and seven-page PDF Split output (3/3/1).
+- The browser test screenshots now use per-test output directories. A run
+  refreshed the existing untracked CSV warning screenshot before its path was
+  corrected.
+- Source and tests changed during the follow-up: src/lib/calculator-tools.ts,
+  src/pages/calculators/unit-converter.tsx, src/pages/text/json-formatter.tsx,
+  tests/new-tools.test.mjs, tests/e2e/p01.spec.ts, tests/e2e/application.spec.ts,
+  and tests/e2e/pdf-tools.spec.ts.
+- The optimized production build, lint, type checking, all 61 unit tests,
+  Wrangler dry-run, and the isolated D1 / simulated Resend integration passed
+  again. All 27 expanded regressions passed in Chromium, Firefox, and WebKit.
+  Three origin-independent network privacy checks passed on port 4187.
+- Route sweeps retain all viewport and WCAG assertions. The responsive test
+  reuses each loaded page when resizing. The functional CSV test allows a
+  longer wait for the maximum input and still reports elapsed time. Its
+  separate Chromium stress test retains the original time limit.
+- The full matrix ran 150 cases: 133 passed, six were expected skips for
+  Chromium-only performance probes, and 11 timed out. An earlier sandboxed
+  attempt could not launch browser processes. The completed run used local
+  browser process access. Captures from timed-out maximum CSV runs showed the
+  expected output after the assertion expired.
+- The follow-up maximum-input run passed in all three engines. The Chromium
+  stress probe passed with its 180-second test limit and a median of about
+  35 seconds per maximum-size run with 4x CPU throttling. The functional
+  maximum-size fixture took 39 seconds in throttled Chromium, 45 seconds in
+  Firefox, and 12 seconds in WebKit under this local run's conditions.
+- All 12 follow-up route checks passed across the three engines, including
+  route rendering, horizontal overflow at eight viewport widths, screenshots,
+  and automated WCAG 2.2 AA checks. Combined with the maximum-input reruns,
+  all 11 initial timeouts have passing follow-up evidence. The checkout has
+  no remaining local test failure. Live release verification remains open.
+- No design pilot, commit, push, merge, deployment, credential change, or
+  production delivery check occurred.
+
+Working tree inventory
+ M .gitignore
+ M README.md
+ M eslint.config.mjs
+ M next-env.d.ts
+ D next.config.js
+ M package-lock.json
+ M package.json
+ M playwright.config.ts
+ D postcss.config.js
+ M public/favicon.svg
+ M src/components/CsvTextWorkbench.tsx
+ M src/components/ImageToolWorkbench.tsx
+ M src/components/PdfToolPage.tsx
+ M src/components/SiteLayout.tsx
+ M src/lib/calculator-tools.ts
+ M src/lib/csv-utilities.ts
+ M src/lib/product-tools.ts
+ M src/lib/text-tools.ts
+ M src/pages/calculators/bmi.tsx
+ M src/pages/calculators/discount.tsx
+ M src/pages/calculators/percentage.tsx
+ M src/pages/calculators/unit-converter.tsx
+ M src/pages/developer/base64.tsx
+ M src/pages/developer/url-encoder.tsx
+ M src/pages/developer/uuid.tsx
+ M src/pages/excel/csv-cleaner.tsx
+ M src/pages/excel/duplicate-rows.tsx
+ M src/pages/excel/json-to-csv.tsx
+ M src/pages/index.tsx
+ M src/pages/privacy.tsx
+ M src/pages/robots.txt.tsx
+ M src/pages/sitemap.xml.tsx
+ M src/pages/terms.tsx
+ M src/pages/text/json-formatter.tsx
+ M src/pages/text/lorem-ipsum.tsx
+ M src/styles/globals.css
+ D tailwind.config.js
+ M tests/e2e/application.spec.ts
+ M tests/e2e/pdf-tools.spec.ts
+ M tests/new-tools.test.mjs
+ M tests/run-tests.mjs
+ M tests/text-tools.test.mjs
+?? .dev.vars.example
+?? migrations/
+?? next.config.mjs
+?? open-next.config.ts
+?? postcss.config.cjs
+?? privatools-audit-recommendations.txt
+?? privatools-master-tool-audit.txt
+?? privatools-phase-0-1.txt
+?? src/components/FeedbackForm.tsx
+?? src/components/VisitorRecorder.tsx
+?? src/components/VisitorStats.tsx
+?? src/lib/engagement.ts
+?? src/lib/server/
+?? src/lib/site-url.ts
+?? src/lib/validated-json.ts
+?? src/lib/visitor-client.ts
+?? src/pages/404.tsx
+?? src/pages/api/
+?? tailwind.config.cjs
+?? test-results/
+?? tests/e2e/engagement.spec.ts
+?? tests/e2e/p01.spec.ts
+?? tests/engagement.test.mjs
+?? tests/site-url.test.mjs
+?? tests/worker-engagement.mjs
+?? wrangler.jsonc

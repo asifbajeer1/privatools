@@ -48,12 +48,12 @@ test('robots omit the sitemap reference unless a valid HTTPS URL is configured',
   );
 });
 
-test('sitemap includes all 33 tools, six category pages, homepage, about, contact, privacy and terms', () => {
+test('sitemap includes all 34 tools, six category pages, homepage, about, contact, privacy and terms', () => {
   const routes = getSitemapRoutes();
-  assert.equal(routes.length, 44);
+  assert.equal(routes.length, 45);
   assert.ok(routes.includes('/contact'));
   assert.equal(routes[0], '/');
-  assert.equal(new Set(routes).size, 44);
+  assert.equal(new Set(routes).size, 45);
   assert.deepEqual(routes.filter((route) => route.startsWith('/categories/')), [
     '/categories/pdf', '/categories/image', '/categories/text', '/categories/excel', '/categories/calculators', '/categories/developer',
   ]);
@@ -62,7 +62,7 @@ test('sitemap includes all 33 tools, six category pages, homepage, about, contac
   assert.equal(routes.at(-1), '/terms');
 
   const xml = buildSitemapXml(new URL('https://canonical.example'));
-  assert.equal(xml.match(/<url>/g)?.length, 44);
+  assert.equal(xml.match(/<url>/g)?.length, 45);
   assert.match(xml, /<loc>https:\/\/canonical\.example\/privacy<\/loc>/);
 });
 

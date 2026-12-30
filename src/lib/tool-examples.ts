@@ -1,4 +1,5 @@
 export const toolExamples: Record<string, string> = {
+  "/pdf/organize": "Preview a PDF, move its last page to the front and export a new document.",
   "/pdf/compress": "Choose a scanned PDF, select Balanced compression and compare the resulting file size before downloading.",
   "/pdf/to-text": "Select a text-based PDF and download its embedded text as a TXT file.",
   "/pdf/to-png": "Choose page 1 of a diagram and save it as a PNG image.",

@@ -53,8 +53,8 @@ test('unit conversion covers temperature, length and weight', () => {
   assert.throws(() => convertUnit(-300, 'temperature', 'celsius', 'kelvin'), /absolute zero/);
 });
 
-test('product catalog preserves 33 tools across six complete categories', () => {
-  assert.equal(productTools.length, 33);
+test('product catalog preserves 34 tools across six complete categories', () => {
+  assert.equal(productTools.length, 34);
   assert.equal(categoryLandingPages.length, 6);
   assert.deepEqual(new Set(categoryLandingPages.map(({ title }) => title)), new Set(productTools.map(({ category }) => category)));
   assert.equal(new Set(productTools.map((tool) => tool.href)).size, productTools.length, 'Tool routes must be unique.');

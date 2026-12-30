@@ -1,0 +1,1001 @@
+PRIVATOOLS — MASTER TOOL-BY-TOOL AUDIT
+Functional, visual, educational, accessibility, and release assessment
+
+DECISION SUMMARY
+
+The current inventory is 29 distinct browser tools across six categories:
+6 PDF, 4 Image, 6 Text, 5 Excel & data, 5 Calculators, and 3 Developer.
+Use BMI as the first design pilot after approval. Start by making its output
+finite and its adult scope explicit. Then build measurement modes, clear
+results, and a sourced reference scale. Release the unrelated data-integrity
+and broken-flow fixes as Priority 1 work rather than waiting for every tool
+to be redesigned.
+
+Confirmed release priorities:
+  • JSON Formatter and JSON to CSV silently change some numeric identifiers.
+    JSON to CSV can also populate a missing cell with an inherited value.
+  • Unit Converter accepts some temperatures below absolute zero and has a
+    reproduced French-locale hydration mismatch from the preceding audit.
+  • Discount rounding can show savings plus final price greater than the
+    original. BMI can show Infinity or underflow to 0 for positive inputs.
+  • JPG to PDF blocks one image in the UI, although its engine supports it.
+  • Image Cropper can carry crop offsets into an unrelated replacement image.
+  • Keyboard focus reaches a clipped image file input without showing a
+    visible cue on the chooser label or drop zone.
+
+Audit snapshot: /workspaces/privatools, feature/privatools-production-restoration,
+HEAD 1e79323 with the current uncommitted working tree. This audit updates
+the existing draft after a fresh production build, route sweep and
+synthetic checks.
+
+EVIDENCE AND LIMITS
+
+  • Reconciled the catalog with actual routes. Fresh local Chromium sweep:
+    29/29 tool routes returned HTTP 200, 29 unique titles, 29 descriptions,
+    zero HTML canonicals and zero JSON-LD entries. No initial overflow at
+    320px. This establishes local availability, not production indexability.
+  • The fresh optimized build and all 53 unit tests passed. Earlier
+    Chromium checks covered PDF downloads and error paths, PDF containment,
+    calculator results, text/developer actions, image downloads, CSV
+    conversions, and a sitewide initial-state automated accessibility scan.
+    Fresh cross-engine samples covered keyboard traversal, PDF processing,
+    Word Counter, CSV Cleaner and Percentage. Broader route/reflow and
+    automated accessibility runs encountered timeouts and a Chromium target
+    crash. The 69-case run finished with 55 passes, 12 failures and 2 skips.
+    WebKit passed the full automated HTML accessibility and reflow checks.
+    Two workflow tests hard-code port 4179 for their origin check,
+    which can misclassify same-origin assets when run on another port.
+    With the expected port, a single worker and a longer time budget,
+    all six text/developer and image workflow checks passed across
+    Chromium, Firefox and WebKit.
+  • BMI manual automation: keyboard order Weight → Height, ordinary result,
+    zero-height validation, and Infinity reproduced at 390, 768, and 1440px.
+    Dark preference at 1440px did not restyle the BMI workspace. No POSTs
+    were observed during the sampled BMI interactions in the local preview.
+  • Per-tool findings use source inspection plus the coverage above. The
+    previous audit's three-browser smoke suite and representative lab
+    timings provide secondary context on identical tracked source. There
+    is no fresh full workflow matrix on physical iOS/Android, manual
+    screen-reader evaluation, field INP, production privacy verification,
+    or measured memory profile for every tool. WCAG conformance is open.
+  • Priority 1 = incorrect results, broken core flows, security, or major
+    access; 2 = essential options, unclear results, or mobile friction;
+    3 = previews, explanations, and refinement; 4 = optional expansion.
+    Severity is distinct from score. Effort estimates assume one engineer
+    and include focused regression checks. S is up to 1 working day, M is
+    2–4 days, and L is 5 or more days. Shared rollout and device QA can
+    add time. Reproduced means exercised in a browser or synthetic test.
+    Source = established by inspection. Judgment = design proposal to test.
+
+SCORING MATRIX
+
+Scores are editorial ratings of this implementation, not automated scores,
+benchmarks, or proof of conformance. Component weights: function /20,
+accuracy & validation /20, UI /20, accessibility & mobile /15, education /10,
+SEO /10, performance & privacy /5. A passing smoke test does not earn full
+accuracy or accessibility credit. The same missing canonical/limited examples
+and incomplete theme/assistive evidence affect like-for-like comparisons.
+
+Tool                               F   Acc UI  A/M Edu SEO P/P Total
+PDF Merge                           16  17  14  12   6   7   4    76
+PDF Split                           14  17  13  12   5   6   4    71
+PDF Rotate                          15  17  13  12   6   7   4    74
+PDF Page Extractor                  15  17  13  12   6   7   4    74
+PDF Page Deleter                    15  17  13  12   6   7   4    74
+JPG to PDF                          11  15  13  12   5   7   4    67
+Image Compressor                    16  16  14  10   6   7   4    73
+Image Resizer                       15  16  14  10   6   7   4    72
+Image Format Converter              15  16  14  10   6   7   4    72
+Image Cropper                       12  14  12   9   5   7   4    63
+Word & Character Counter            18  18  12  11   7   8   5    79
+Text Case Converter                 15  16  13  12   5   7   4    72
+Text Cleaner                        15  16  13  12   5   7   4    72
+Text Comparison                     14  16  12  10   5   7   4    68
+JSON Formatter & Validator          13   9  13  12   6   7   4    64
+Lorem Ipsum Generator               15  17  13  12   5   7   4    73
+CSV Data Cleaner                    17  17  13  12   7   7   5    78
+CSV to JSON                         14  16  12  12   6   7   4    71
+JSON to CSV                         13   8  12  12   6   7   4    62
+Duplicate Row Remover               14  16  12  11   5   7   4    69
+CSV Formatter                       14  15  12  12   5   7   4    69
+Percentage Calculator               16  13  12  12   6   7   4    70
+Discount Calculator                 14  11  13  12   5   7   4    66
+Age Calculator                      15  16  13  12   6   7   4    73
+BMI Calculator                      10  12  11  11   4   7   5    60
+Unit Converter                      15  10  13  11   5   7   4    65
+URL Encoder & Decoder               15  17  13  12   5   7   4    73
+Base64 Encoder & Decoder            15  17  13  12   5   7   4    73
+UUID Generator                      16  17  13  12   5   7   4    74
+
+BMI BENCHMARK — CURRENT ASSESSMENT (60/100)
+
+Route /calculators/bmi. Relevant files: src/pages/calculators/bmi.tsx,
+src/lib/calculator-tools.ts, src/components/ToolPageFrame.tsx.
+The tool accepts weight in kg and height in cm, and live-calculates
+kg / (cm / 100)^2. The ordinary BMI 22.857142857… displays as 22.9 for
+70 kg and 175 cm. Both controls have labels and tab naturally. The result
+is a small inset card with a live region and neutral explanation. The
+layout stacks on mobile. The public tool has a unique title and description,
+three usage steps, a diagnosis FAQ, and a generic related Age Calculator.
+Measurement inputs are component state. The observed BMI interaction did
+not POST measurement data. Hosting behavior remains unverified.
+
+Gaps and priorities:
+  P1 / High / reproduced: finite, positive inputs can overflow to Infinity
+  and underflow to 0. There is no post-computation finite/positive guard.
+  P2 / High / source: only kg/cm; no adult scope, unit conversions, or
+  reset. Validation occurs after both inputs exist and gives a combined
+  status rather than associating errors with a specific field. The catalog
+  promises category context that does not exist on the tool page.
+  P2 / Medium / observed and judgment: a compact workspace but weak result
+  hierarchy, small educational treatment, and no complete dark styling
+  under dark preference. The pointer, reference table, source links, and
+  any pediatric guidance are absent. The page has no adult intent in its
+  H1 or title. No child is currently being classified because the tool
+  does not present a category for any input.
+
+BMI REDESIGN SPECIFICATION — FOR APPROVAL
+
+1. Scope, copy, and layout
+   H1: Adult BMI Calculator. Intro: “Calculate body mass index from your
+   height and weight. This calculator uses the CDC reference for adults
+   age 20 and older.” Link to the CDC child and teen tool near the scope
+   note. Require the visitor to confirm adult scope before showing adult
+   classification, with no birth date or identity collection. A child/teen
+   choice leads to the external information and does not show an adult
+   category. Keep the numeric calculation available without a classification
+   to preserve the existing utility. Start with scope unselected and gate the personal
+   pointer, category and weight interval on the adult answer.
+   Desktop: input and result side by side, then reference table, example,
+   interpretation, and sources. Mobile: prompt, input, result, compact
+   scale, reference and help. Apply navy/blue/lime Direction A and let
+   the large number and result label outrank decoration. Use an explicit
+   Calculate BMI action, then safely update valid changes after the first
+   result if that behavior tests well. Clear stale results for invalid
+   drafts. Include Reset and clear “Use example” rather than prepopulating
+   values that look personal. Link to Unit Converter as an optional next
+   task and to the relevant CDC pages.
+
+2. Input and precision
+   Separate Height and Weight unit controls. Height modes: cm, m, inches,
+   and feet + inches. Weight: kg and pounds. Preserve the last valid value
+   in a canonical m/kg representation with full arithmetic precision. Round
+   only the converted display. On a unit switch, render from canonical
+   state. Only a real edit changes that state. Partial or invalid drafts
+   must stay visible with a clear recovery path and must never produce a
+   result from hidden previous values. Preserve valid height and weight
+   independently and make Reset deliberate.
+   Use 1 inch = 0.0254 m, 1 foot = 12 inches, and 1 lb = 0.45359237 kg.
+   Feet is a nonnegative whole number and inches may be decimal in
+   [0,12); carry up to a foot if formatting would display 12 inches.
+   Parse only the complete supported numeric format. Treat blank, zero,
+   negative, non-finite, unsupported syntax, and invalid combined
+   feet/inches separately. Consider localized decimal input without
+   ambiguous thousands separators. Accept the locale decimal mark and a
+   period fallback for typed decimal values. Omit grouping in editable
+   fields. Reject mixed separators with a clear correction. Test comma
+   decimals in French and period decimals in English.
+   Apply broad unit-entry guardrails after normalizing. Candidate product
+   scope for review: height 0.5–3.0 m and mass 10–700 kg; these are proposed
+   form limits, not clinical plausibility thresholds or norms. Explain
+   out-of-scope inputs with “Check the value and selected unit” and show
+   the supported range in that unit. Reject any non-finite or nonpositive
+   normalized value or result, independent of UI controls.
+   Exact conversions: https://www.nist.gov/system/files/documents/2025/12/23/2026_NIST_HB133_AppendixE-20251222.pdf
+
+3. Calculation, classification, and interpretation
+   Use BMI = kg / m². Compute with canonical values and classify with
+   the unrounded result using mutually exclusive CDC adult intervals:
+     Below 18.5        Underweight
+     18.5 to <25       Healthy weight
+     25 to <30         Overweight
+     30 and above      Obesity
+   Show three obesity classes in the reference table. Class 1 covers
+   30 to less than 35, class 2 covers 35 to less than 40, and class 3
+   starts at 40. If the result displays an obesity class, use the same
+   unrounded value and intervals as the table.
+   The four main group names fit the compact scale. Announce the category
+   as a screening reference, never as a judgment about the visitor.
+   Display one decimal normally. When rounding crosses a cutoff, show an
+   explicit relation such as “just below 25; rounds to 25.0” so the
+   category, printed number, and marker agree. Avoid extra digits that
+   imply more precision than the measurements.
+   Optional reference weight band: if approved, show the interval at the
+   entered height, 18.5 × height² ≤ kg < 25 × height². Preserve the
+   exclusive upper boundary in the explanation; display values as
+   approximate. Label it as a reference interval, never as a goal,
+   prescription, “ideal weight,” or distance to health. Omit it from
+   the first release if research finds that it is commonly misread.
+   Adult reference: https://www.cdc.gov/bmi/adult-calculator/bmi-categories.html
+
+4. Visualization, accessibility, and visual system
+   Use a lightweight linear reference scale, for example 10–50, with
+   proportional segment lengths and labeled cutoffs at 18.5, 25, and 30.
+   Add a labeled pointer driven by the same unrounded value as the badge.
+   An off-scale value is announced as “Above the displayed reference
+   scale” or “Below the displayed reference scale”; an endpoint pointer
+   must never imply a different measured value. Label the axis BMI and
+   explain that it is a reference scale, not a risk scale. Avoid a dial,
+   gradient risk meter, or colored body silhouettes.
+   Use text labels and boundaries in addition to color. A semantic HTML
+   reference table and the numerical result are complete alternatives to
+   the chart. A “Browse BMI categories” disclosure next to the scale
+   offers keyboard- and touch-operable category buttons. Each highlights
+   its band and reveals its exact interval while the computed pointer
+   and result stay in place. Stack labels at narrow widths. Reserve the result area to minimize
+   layout shifts, use high-contrast focus in both themes, and suppress
+   animated pointer motion under reduced motion. Provide one polite,
+   atomic result summary. Avoid announcing every keystroke. Pair
+   field-specific messages with aria-invalid and aria-describedby and
+   focus the first invalid field on explicit submit when appropriate.
+   Accessibility reference: https://www.w3.org/TR/WCAG22/
+
+5. Educational content and privacy
+   Show a worked calculation, “70 kg ÷ (1.75 m × 1.75 m) ≈ 22.9,” with
+   the category named as a reference. Explain that BMI cannot distinguish
+   fat, muscle, and bone or show fat distribution. A clinician may
+   interpret it alongside a person's history, examination, blood pressure,
+   and other clinically relevant measurements. For questions about an
+   individual's result or whether BMI is useful in their situation,
+   recommend discussing it with a qualified health professional.
+   For ages 2–19, CDC uses sex-specific BMI-for-age percentiles. Direct
+   people to that source instead of implementing adult cutoffs or
+   pediatric advice. Store no height, weight, result, or age answer by
+   default. Never put them in query strings, logs, analytics, or feedback
+   payloads. An optional copy action requires a deliberate user action
+   and a clear preview of what will be copied. No sharing or export in v1.
+   Interpretation: https://www.cdc.gov/bmi/about/index.html
+   Children/teens: https://www.cdc.gov/bmi/child-teen-calculator/bmi-categories.html
+   FAQ prompts: What is BMI? What does my category mean? What can BMI
+   miss? How does BMI work for children and teens? When should I talk to
+   a clinician? Answer the calculation question with the worked example.
+
+6. BMI release tests
+   • 70 kg and 1.75 m / 175 cm produce the same canonical value and
+     display 22.9. 5 ft 9 in is exactly 1.7526 m; 150 lb is exactly
+     68.0388555 kg. All equivalent inputs classify identically within
+     the declared numerical comparison tolerance.
+   • Test below, exactly at, and above 18.5, 25, 30, and table boundaries
+     35 and 40. Use an exactly representable test height such as 2 m or
+     test the classifier directly. Test 24.99 and 29.99 for round-up
+     copy, and ensure the chart and table agree with the badge.
+   • Reject missing fields on submit, zero, negatives, unsupported and
+     malformed decimals, Infinity/NaN, exponent overflow/underflow,
+     invalid inches, and inputs outside the approved product limits.
+     Current repro: weight 1 kg and height 1e-300 cm must never show an
+     Infinity result. Use a positive underflow fixture as well.
+   • Ten switches across all modes keep canonical values and category
+     unchanged. Editing a rounded field changes only its measurement.
+     Reset clears both measurements, scope answer, result and errors.
+   • A visitor who is under 20 or has not confirmed adult scope gets
+     no adult category. Migration keeps /calculators/bmi and normal
+     metric calculations available. No measurement appears in network
+     payloads, storage, URL, or logs. Test through a request interceptor.
+   • At 320/390/768/1440px, label, value, pointer, text equivalent, and
+     table stay usable. Test keyboard category browsing, pointer accuracy
+     at and outside the axis ends, and manual NVDA or VoiceOver. Test
+     200% text, 400% reflow, both themes, and reduced motion. Target the
+     first useful input within a 390px mobile first screen. The math
+     and scale introduce no remote requests or chart package.
+
+COMPLETE INVENTORY AND TOOL PROFILES
+
+Common observations apply to each entry. The local build rendered all tool
+pages with page-specific metadata and a shared labeled workspace, header,
+processing note, how-to steps, related link and FAQ. The initial viewport
+sweep tested reflow, not all filled states. The shared card treatment and
+neutral surfaces work for entry forms; small supporting type, repetitive
+intro sections, and uneven dark styling reduce hierarchy. All tools run
+their core operations client-side in source. Some use workers; individual
+browser/host network behavior still needs scenario-specific verification.
+No new file, text, tab, or health-data telemetry is proposed. The profiles
+name the most important configuration, output, visual, and educational work
+for each tool. Acceptance checks refer to proposed behavior.
+
+PDF — src/components/PdfToolPage.tsx, src/lib/pdf/operations.ts
+
+Shared baseline: native file picker, labeled reorder buttons for supported
+multi-file operations, cancellable local worker, file limits, and blob
+downloads. No drag-and-drop or thumbnails in the shared PDF workspace.
+PDF limits include 25 MiB per file, 40 MiB combined, and a 250-page cap
+where applied. A shared feature-loss acknowledgement appears before PDF
+operations. Make the warning task-specific. Use file/page thumbnails only
+when they reduce mistakes; lazy-load a renderer after selection, bound
+preview memory, revoke URLs on reset/replacement, and preserve text-based
+page selection. Browser acceptance includes native keyboard selection,
+large lists, distinct filenames, encrypted/malformed files, and cancellation.
+Do not imply that copying pages preserves document-level form fields,
+attachments, outlines, scripts, or metadata. PDF exports always need an
+original-vs-output distinction.
+
+01. PDF Merge — /pdf/merge
+Current: combine 2–20 PDFs in the listed order, acknowledge limitations,
+run in a worker, then download one merged PDF. The four-step presentation
+helps; file order depends on text rows. Related recommendation links to
+itself. Existing browser test verified output order and cancellation.
+P2 / Medium / M / source + browser. Offer a keyboard-operable file queue
+with add/remove/reorder and optional first-page previews. Keep progress
+indeterminate until there is a defensible measured fraction. Show two-file
+worked order, feature-loss and size limits, then link to Split or Rotate.
+Acceptance: add A/C, insert B, reorder to B/A/C by keyboard, and obtain the
+document in that order; cancellation retains input and produces no download.
+
+02. PDF Split — /pdf/split
+Current: one PDF and pages per part (1–100), capped at 20 parts. Individual
+outputs download separately. Catalog “selected page ranges” disagrees
+with the fixed-length logic. Browser coverage verifies page order.
+P2 / Medium / S–M / source + browser. Rename the configuration “Pages
+per part” everywhere, show part/page ranges before download, and link to
+Extract for custom ranges. Offer Download all only after testing memory
+and browser behavior, with individually named files still available.
+Acceptance: 7 pages split at 3 gives a labeled 3/3/1; a setting requiring
+over 20 parts gives a viable adjustment. No unnecessary chart.
+
+03. PDF Rotate — /pdf/rotate
+Current: one PDF, 1-based page expression, and 90/180/270-degree choice.
+Worker alters page rotation and returns one file. Existing test verified
+selected page rotation. No visual cue for direction or selected pages.
+P2 / Medium / M / source + browser. Make clockwise labels explicit and
+offer a selected-page summary, with a before/after orientation preview
+if the renderer performs adequately. Teach cumulative rotation and one
+two-page example. Acceptance: rotate only page 2 by 90°, verify page 1 is
+unchanged, and perform the workflow without mouse or thumbnails.
+
+04. PDF Page Extractor — /pdf/extract-pages
+Current: one PDF and a ranges field, with duplicate selections deduplicated
+and sorted into document order. Returns one new PDF with only selected pages.
+P2 / Medium / M / source + browser. Preview selected pages/count and
+explain the document ordering rule. Use accessible thumbnails as a second
+input path, with a plain ranges field kept. Differentiate “keep” from Delete.
+Acceptance: input 5,1,5 produces pages 1 and 5 once each from a fixture;
+missing/out-of-range pages have field-associated errors and a retry path.
+
+05. PDF Page Deleter — /pdf/delete-pages
+Current: one PDF and ranges to remove, returns an edited copy, refuses to
+delete all pages. Syntax is compact but selected vs remaining is implicit.
+P2 / Medium / M / source + browser. Distinguish “Remove” and “Keep” in
+a checklist or textual summary. Keep confirmation proportionate and
+retain the original. Acceptance: remove two known pages by keyboard,
+show the correct remaining count, download an unchanged-order copy,
+and explain why an all-pages selection cannot be used.
+
+06. JPG to PDF — /pdf/jpg-to-pdf
+Current: JPEG file selection and keyboard reorder; one image per page.
+One selected JPEG triggers “Choose at least two JPEG images” in the UI,
+while the engine accepts one. Some size and pixel constraints only appear
+at validation. Existing browser regression covers two files.
+P1 / High / S for the regression, M for layout options / reproduced.
+Let one valid JPEG produce one PDF page. Reserve A4/Letter, margins or
+orientation for tested configuration demand. Show actual size/page
+defaults and 10,000px edge / 40-megapixel combined constraints; explain
+JPEG-only and link to Image Format Converter for supported other formats.
+Acceptance: one JPEG yields one page, ordered multiples yield matching
+pages, and unsupported and oversized inputs fail clearly before saving.
+
+IMAGES — src/components/ImageToolWorkbench.tsx, src/lib/image-tools.ts
+
+Shared baseline: one JPEG, PNG or WebP, drop or choose, with preview of
+processed output and file/dimension totals. Canvas performs single-file
+encoding locally. Limits include 20 MiB source, 20 MP and 12,000px edges.
+A single 20 MP RGBA frame alone requires approximately 80 MB before any
+second canvas, preview or encoded output. This is a size estimate. Decoding
+precedes dimension validation in the current code. Test real
+device memory and malformed/animated fixtures before promising broad codec
+or animation support. Canvas re-encoding must be tested for EXIF,
+orientation, quality and color handling; avoid guaranteeing metadata
+preservation or stripping without such fixtures. In Chromium on Cropper, Tab focused the one-pixel clipped native input;
+neither the label outline nor drop-zone border changed. This is a confirmed
+focus-visible failure in that state even though automated axe checks passed.
+The same chooser markup is reused by all four image tools. P1 / High / S:
+put the visible focus ring on the chooser via its focus state, or use a
+keyboard-operable visible button. Test all four routes in both themes. Batch processing is
+P4 and needs tested per-file memory and cancel behavior.
+
+07. Image Compressor — /image/compress
+Current: quality slider, JPEG/WebP choice, one loaded image, output preview,
+dimensions and size delta. Stale export is invalidated when settings change.
+P2 / Medium / M / source + browser. Pair before/after size and quality with
+one real sample, show “Original is smaller” when the output grows, and
+explain browser-dependent quality. Offer source/result toggle with text
+sizes. Acceptance: test shrinking and growing examples, accessible slider
+values, correct MIME and extension, and no stale downloadable result.
+
+08. Image Resizer — /image/resize
+Current: width/height, aspect-ratio fit switch, and PNG/JPEG/WebP output.
+Fit preserves proportions within the box; exact mode rounds dimensions.
+P2 / Medium / S–M / source + browser. Label fit vs exact and show effective
+dimensions before running; add optional pixel presets only where useful.
+Show a size diagram or textual result, not a chart. Acceptance: 2:1 input
+in 500×500 gives 500×250 in fit and 500×500 in exact; no NaN/zero output
+and invalid fields get specific feedback.
+
+09. Image Format Converter — /image/convert
+Current: supported raster input and a PNG/JPEG/WebP selector. Unsupported
+browser encoder fails clearly. JPEG output uses a white fill for transparency.
+P2 / Medium / S / source + browser. Put a format matrix and transparency
+behavior beside the output choice. Provide an optional preview toggle with
+text alternative. Acceptance: transparent fixture remains transparent in
+supported alpha formats and is white-backed in JPEG; unsupported codecs
+fail without an incorrect extension.
+
+10. Image Cropper — /image/crop
+Current: numeric left/top/width/height and output format. Selecting a new
+24×24 image after setting offsets to 5/5 keeps those offsets while resetting
+dimensions to 24×24. Running the untouched new crop then fails.
+P1 / High / S for reset; L for visual crop / reproduced. Reset crop state
+on successful source replacement. Add a draggable rectangle with equivalent
+labeled number fields and optional aspect presets only after the fix. Teach
+source pixels with one example. Acceptance: replacement starts at 0/0 with
+valid dimensions; pointer and numeric selections yield identical pixels;
+the controls stay usable on a 320px viewport.
+
+TEXT — src/components/TextToolPage.tsx, src/lib/text-tools.ts,
+src/lib/text-metrics.ts, and the /text routes
+
+Shared baseline: plain textarea workspaces, mostly live transformations,
+and Copy where appropriate. Most transformation limits are JS string
+length, while the counter measures grapheme clusters. Separate technical
+input limits from what the visible counts mean. Do not log or persist
+entered text. Use capped, escapable text previews or virtualization when
+needed. Test mixed scripts, combining marks, emoji, RTL, CRLF, older
+browser support where claimed, and clipboard denied. Keep readable text
+equivalents of any diff/metrics visualization.
+
+11. Word & Character Counter — /text/word-counter
+Current: paste/type; live words, graphemes, lines, sentences, paragraphs,
+and reading time. Background worker for larger input, fallback behavior,
+copy text and clear. First text input at y=908 in the current 320px route sweep. Five prominent tiles make starting slow on mobile.
+P2 / High / M / source + measured. Bring the editor first and pair it with
+the two main metrics. Put secondary metrics behind a disclosure and
+document the reading-time assumption and browser compatibility.
+Acceptance: first input in mobile first screen; accented letter and emoji
+cluster count as intended; worker unavailable retains text, and screen
+readers get useful summaries rather than frequent competing announcements.
+
+12. Text Case Converter — /text/case-converter
+Current: live uppercase, lowercase, title, sentence, and alternating
+radio modes, local output and Copy. Uses browser locale case mapping;
+title/sentence modes use simple token/boundary rules.
+P3 / Medium / S–M / source + judgment. Show each case's effect with a short
+sample, explain that title case is rule based and can alter acronyms, and
+test a Turkish/Unicode fixture before adding a locale selector.
+Acceptance: radio arrows change output and accessible state; combining
+marks are preserved and a copy failure is recoverable. No chart.
+
+13. Text Cleaner — /text/text-cleaner
+Current: live trim lines, collapse repeated spaces/tabs, remove blank
+lines, deduplicate exact lines, or trim the document. Joins output with LF;
+Copy is available. A clipboard failure clears the copied flag without
+an actionable message in this page.
+P2 / Medium / S–M / source. Provide before/after counts or one sample for
+enabled changes, document line-ending normalization, and offer manual
+selection on clipboard failure. Acceptance: disabling cleanup rules yields
+only the documented normalization; a clipboard-denied test shows recovery.
+
+14. Text Comparison — /text/compare
+Current: live two-pane input, local line-based longest-common-subsequence
+diff with 250,000 comparison cells and per-input string limit. Added and
+removed lines have visual markers and screen-reader text.
+P2 / Medium / M / source + judgment. Add changed-line summary, changes-only,
+and previous/next change navigation; consider a bounded worker. Keep hidden
+labels in a non-color text presentation. Explain that longer line-heavy
+inputs may be rejected independently of character count. Acceptance: a
+fixture with added, removed and unchanged lines reports accurate counts;
+keyboard navigation lands on the right change; size error preserves inputs.
+
+15. JSON Formatter & Validator — /text/json-formatter
+Current: paste, compact toggle, explicit format/validate, and result/Copy.
+JSON.parse and stringify change some large integers, turn large
+exponents into null, and collapse duplicate keys without notice.
+P1 / High / M–L / reproduced. Preserve numeric tokens during formatting,
+or block lossy inputs before Copy. Flag duplicate keys with location and
+document the chosen policy. Add a sample and “valid JSON” independent of
+the formatting result. Acceptance: exact large integer, 1e400, duplicates,
+and malformed input have explicit outcomes. Viewing whitespace must not
+silently change data. Standard: https://www.rfc-editor.org/rfc/rfc8259
+
+16. Lorem Ipsum Generator — /text/lorem-ipsum
+Current: deterministic placeholder words and paragraphs, bounded to 1,000
+words and 50 paragraphs, Copy. Invalid coupled counts can leave stale
+error text after edits until generation.
+P3 / Low / S / source + judgment. Use linked field messages, one inline
+example, and a count summary. Explain placeholder text purpose. Acceptance:
+9 words and 2 paragraphs yields 5+4; a corrected pair clears the old
+message; Copy works or offers manual selection. No chart.
+
+CSV & DATA — src/components/CsvTextWorkbench.tsx, src/lib/csv.ts,
+src/lib/csv-utilities.ts, and the /excel routes
+
+Shared baseline: CSV Cleaner uses a worker for large content; conversion
+workbench is paste-first and mostly synchronous up to its 250,000-character
+limit. Downloads are blob-based. Some exports prefix formula-like cells
+with an apostrophe; CSV Cleaner has a clearly warned original-values mode.
+The other tools should explain their own handling rather than using a
+blanket “safe spreadsheet” claim. Integrate small semantic preview tables
+with row caps and text alternatives; avoid rendering entire large files
+or assuming XLSX support. For decimal amounts and identifiers, preserve
+strings or define a lossless conversion policy. Keep raw data out of logs,
+telemetry, default storage, and error reporting sent to services.
+
+17. CSV Data Cleaner — /excel/csv-cleaner
+Current: paste or CSV file, headers, trim cells, remove blanks/duplicates,
+worker, summary, protected or explicitly opted-in original-value export.
+Uses a 2.5-million-character cap. File decoding and worker states are
+covered by regressions. Cleanup options occupy substantial space.
+P2 / Medium / M / source + browser. Put input and a small preview first,
+summarize changes inline, and make protected versus original results
+visually distinct. Defer column rules until real demand. Acceptance:
+known fixture reports kept/removed counts and preserves source; selected
+export mode, warning and actual file agree. Late worker results never
+overwrite newer data or options.
+
+18. CSV to JSON — /excel/csv-to-json
+Current: pasted input with delimiter switch; first row becomes trimmed
+keys; data values stay strings. Rejects empty or duplicate headers and
+overlong rows; short rows are filled with empty strings. JSON downloads.
+P2 / Medium / S–M / source + synthetic. Show exact paired preview and
+communicate short-row behavior where users decide. Optional strict mode
+can reject missing fields. Acceptance: 001 stays a string; a duplicate
+header identifies the field; a short row becomes empty or an explicit
+error per selected policy. No inferred numeric conversion by default.
+
+19. JSON to CSV — /excel/json-to-csv
+Current: pasted array of objects, union of keys, JSON text for nested
+fields, protected CSV export; loses precision before CSV serialization.
+The synthetic check also found that if only one row owns a column named
+constructor, another row can output an inherited native function string
+in that cell. P1 / High / M–L / reproduced. Read only own properties.
+Preserve supported number tokens or halt with a clear field location. Show expected array shape, header ordering,
+missing/null and nested-value policies along with CSV formula protection.
+Acceptance: 9007199254740993 is preserved exactly or blocked, nested
+values serialize as documented, absent own properties give empty cells,
+and protected spreadsheet text is tested. Cap projected cells or output
+bytes before building a dense matrix. A sparse, many-column fixture must
+get a recoverable size error before allocation.
+
+20. Duplicate Row Remover — /excel/duplicate-rows
+Current: pasted CSV and header toggle, exact row match keeps first occurrence and exports protected CSV. Removed count is rendered outside the
+layout, after the footer, and can outlive the displayed result.
+P2 / Medium / S for status; M for key selection / source. Put count
+beside result, invalidate count with options/input/reset, then consider
+explicit key columns only with a transparent matching policy.
+Acceptance: duplicate fixture keeps the first row, announces removed
+count, and clear removes count and output together.
+
+21. CSV Formatter — /excel/formatter
+Current: choose input and output delimiter (comma, semicolon, tab, pipe);
+parser respects quoting; exporter also prefixes formula-like values.
+The primary intent is delimiter/format change, so other modifications
+can surprise users.
+P2 / Medium / S / source. Show source and output delimiter samples and a
+compact “What changed” summary explaining formula protection. Keep it on
+by default; any original-value option needs informed opt-in.
+Acceptance: multiline quoted cell survives delimiter change, protected
+formula-like fixture is marked, and numeric signed values are preserved.
+
+CALCULATORS — src/pages/calculators/*, src/lib/calculator-tools.ts
+
+Shared baseline: labeled native inputs, compact live outputs, and limited
+educational content. Roadmap: consistent unit labels, locale policy,
+finite-result checks, reset, worked examples, and predictable errors.
+Keep mathematics and meaningful rounding facts close to the result.
+Avoid sharing personal dates, prices, or measurements through URLs or
+automatic storage. A chart earns its place only if it explains the result.
+
+22. Percentage Calculator — /calculators/percentage
+Current: percent of, proportion, and percent change as three simultaneous
+sections. Live arithmetic and Clear all. A dash conflates missing data and
+division by zero; finite inputs may produce non-finite intermediate results.
+P1 / High / S for finite results. P2 / Medium / M for task clarity.
+Add clearly labeled task modes,
+a worked formula and an explicit undefined result. Optionally show a
+labeled before/after comparison for change, without forcing a chart.
+Acceptance: 15% of 200 = 30; a zero denominator explains the error;
+100% of 1e308 produces 1e308 or a documented range error. Non-finite
+outputs always give an explicit error. All modes remain keyboard usable.
+
+23. Discount Calculator — /calculators/discount
+Current: original amount and discount percentage, live saved/final
+amounts independently displayed to two decimals.
+P1 / High / S–M / reproduced. Define a money rounding policy so displayed
+totals reconcile, keep currency-neutral defaults, and explain when rounding
+occurs. An optional pair of plain amounts is sufficient; a stacked
+price/savings bar can be secondary if labeled. Acceptance: 1.01 and 50%
+returns displayed savings plus final price totaling 1.01. Include zero,
+100%, invalid percent, and extreme input regressions.
+
+24. Age Calculator — /calculators/age
+Current: birth and comparison dates, UTC calendar arithmetic with
+clamped month-end anniversaries, live years/months/days. Earlier
+same-source clock rollover test showed the updated comparison date.
+P2 / Medium / S / synthetic. Date.UTC maps years 0–99 to 1900–1999.
+Fix parsing and month arithmetic or declare the supported year range.
+Acceptance: 0099-01-01 to 0100-01-01 reports one year if supported or
+identifies the out-of-range field before calculating.
+P3 / Medium / S. Explain the chosen date and the
+month-end rule beside a worked example. A small date-to-date timeline
+is optional; textual intervals are sufficient. Acceptance: Jan 31 to
+Feb 28 (2025) gives one month under the stated rule; test leap day,
+future date, invalid calendar date, and date input at local midnight.
+
+25. BMI Calculator — /calculators/bmi
+Current: metric-only height/weight, live screening number, no category
+or sourced reference. Positive extreme inputs can display Infinity.
+P1 / High / S correctness; P2–P3 / M adult reference pilot.
+See full specification and release tests above. Ship finite-result guard,
+adult scope, and canonical unit conversions before any visualization.
+
+26. Unit Converter — /calculators/unit-converter
+Current: length, weight, temperature, selectable unit pair, value and
+live result. Region-based formatting in the rendered initial result
+reproduced a hydration error under French settings in the earlier audit.
+Negative Kelvin converts to Celsius and below-zero Celsius can convert
+to Fahrenheit without a domain error.
+P1 / High / M / reproduced. Validate the normalized domain before
+conversion across all unit directions. Guard finite results and avoid
+unnecessary intermediate overflow. Synthetic check: 1e308 km to km
+currently gives Infinity. Test equal-unit identity and physical bounds.
+Stabilize pre-hydration formatting.
+Add an accessible Swap and optional useful precision controls later.
+Acceptance: −1 K to °C is rejected; 0 °C = 32 °F, absolute zero is valid
+within numerical tolerance, and English/French clients hydrate cleanly.
+
+DEVELOPER — src/pages/developer/* and src/lib/text-tools.ts
+
+Shared baseline: simple inputs, explicitly triggered actions, plain-text
+output and copy. Give syntax examples before adding a heavy editor. Make
+output type, whitespace rules, safe copying and limits explicit. Avoid
+persisting secrets, credentials, tokens, pasted input, or generated IDs
+by default. Keep outputs as text; a “preview” must never execute input.
+
+27. URL Encoder & Decoder — /developer/url-encoder
+Current: encodeURIComponent/decodeURIComponent on components; labeled
+buttons, invalid percent sequence recovery, output and Copy. “URL” alone
+can imply whole-URL or form semantics; plus remains literal.
+P3 / Medium / S / source + synthetic. Label component mode and provide
+worked examples with spaces, literal + and a Unicode character. Add
+form mode only with a clearly separate contract if needed. Acceptance:
+a+b%20c decodes to a+b c, malformed percent sequences are reported and
+previous output is cleared. A simple input/output sample is sufficient.
+
+28. Base64 Encoder & Decoder — /developer/base64
+Current: standard Base64 and UTF-8 text; decode tolerates whitespace,
+rejects malformed Base64 and reports invalid UTF-8; output and Copy.
+Prior same-source browser check confirmed editing invalidates stale result.
+P3 / Medium / S / source + browser. Explicitly distinguish encoding
+from encryption, standard/Base64URL and text/binary scope, and show one
+Unicode round trip. Preserve validation and stale-copy guard.
+Acceptance: text with emoji round-trips; malformed and non-text decoded
+bytes have distinct errors; no change to existing standard behavior.
+
+29. UUID Generator — /developer/uuid
+Current: count 1–100, browser cryptographic randomness, standard v4 list
+one per line and Copy. It does not claim sequential/other versions.
+P3 / Low / S / source + browser. Set the visible title/action language to
+UUID v4. Explain one UUID per line and separate clipboard errors from
+generation errors. Optional text download belongs to P4 if needed.
+Acceptance: generated count, version and variant match the request;
+blank, 0, 101 and secure-randomness failure recover clearly. No chart.
+
+ROUTE EVIDENCE AND PAGE-SPECIFIC QA
+
+The following measurements are from the fresh 320 × 820 Chromium sweep.
+Every route returned 200, had a title and meta description, and stayed
+within the initial viewport width. Y is the top of the first workspace
+input, button, textarea or select in CSS pixels. Visually hidden file inputs
+can affect this metric, so use it to locate workspace friction and confirm
+with a screenshot. Search intent and manual task checks are audit proposals.
+The individual profiles provide output, visualization and export criteria.
+
+/pdf/merge  |  first control y=564
+  HTML title: Merge PDF | PrivaTools
+  Search intent: combine PDFs in chosen order.
+  Manual check: Focus after moving or removing a file.
+  FAQ to add: What determines the order in the merged PDF?
+/pdf/split  |  first control y=579
+  HTML title: Split PDF | PrivaTools
+  Search intent: split a PDF into fixed-length parts.
+  Manual check: Named downloads and part-count announcement.
+  FAQ to add: What happens when the last part has fewer pages?
+/pdf/rotate  |  first control y=548
+  HTML title: Rotate PDF Pages | PrivaTools
+  Search intent: rotate selected PDF pages clockwise.
+  Manual check: Page range error and angle choice.
+  FAQ to add: Does the rotation apply on top of the original page rotation?
+/pdf/extract-pages  |  first control y=569
+  HTML title: Extract PDF Pages | PrivaTools
+  Search intent: keep selected PDF pages.
+  Manual check: Selected count without thumbnails.
+  FAQ to add: Why are extracted pages arranged in document order?
+/pdf/delete-pages  |  first control y=589
+  HTML title: Delete PDF Pages | PrivaTools
+  Search intent: remove selected PDF pages.
+  Manual check: Remaining count and all-pages rejection.
+  FAQ to add: Are changes saved to my original PDF?
+/pdf/jpg-to-pdf  |  first control y=557
+  HTML title: JPG to PDF | PrivaTools
+  Search intent: turn one or more JPEGs into a PDF.
+  Manual check: File queue focus when removing the last image.
+  FAQ to add: How large is each PDF page when I convert my JPEGs?
+/image/compress  |  first control y=545
+  HTML title: Image Compressor | PrivaTools
+  Search intent: reduce JPEG or WebP file size.
+  Manual check: Quality slider announces current value.
+  FAQ to add: Why is the compressed image sometimes larger than the source?
+/image/resize  |  first control y=512
+  HTML title: Image Resizer | PrivaTools
+  Search intent: resize image by pixel dimensions.
+  Manual check: Fit versus exact controls and resulting dimensions.
+  FAQ to add: What does fit within a box do to the output dimensions?
+/image/convert  |  first control y=523
+  HTML title: Image Format Converter | PrivaTools
+  Search intent: convert JPEG, PNG and WebP.
+  Manual check: Transparency behavior next to format choice.
+  FAQ to add: What happens to transparent pixels when I choose JPEG?
+/image/crop  |  first control y=512
+  HTML title: Image Cropper | PrivaTools
+  Search intent: crop an image by coordinates.
+  Manual check: Visible file focus and numeric alternative to drag.
+  FAQ to add: Where is the origin for the crop coordinates?
+/text/word-counter  |  first control y=908
+  HTML title: Word & Character Counter | PrivaTools
+  Search intent: count words and graphemes.
+  Manual check: Reach editor before secondary metrics.
+  FAQ to add: How does the counter count emoji, and how is reading time estimated?
+/text/case-converter  |  first control y=488
+  HTML title: Text Case Converter | PrivaTools
+  Search intent: convert case in pasted text.
+  Manual check: Radio group name and arrow-key changes.
+  FAQ to add: Will title case keep abbreviations such as NASA uppercase?
+/text/text-cleaner  |  first control y=455
+  HTML title: Text Cleaner | PrivaTools
+  Search intent: remove whitespace and duplicate lines.
+  Manual check: Clipboard denied recovery and option labels.
+  FAQ to add: Which options change spaces, tabs and line endings?
+/text/compare  |  first control y=527
+  HTML title: Text Comparison | PrivaTools
+  Search intent: compare two versions of plain text.
+  Manual check: Change list understandable without color.
+  FAQ to add: Why can two short texts exceed the comparison limit?
+/text/json-formatter  |  first control y=512
+  HTML title: JSON Formatter & Validator | PrivaTools
+  Search intent: format or validate JSON without changing values.
+  Manual check: Error position and output copy status.
+  FAQ to add: How are very large numbers and repeated property names handled?
+/text/lorem-ipsum  |  first control y=488
+  HTML title: Lorem Ipsum Generator | PrivaTools
+  Search intent: generate placeholder words and paragraphs.
+  Manual check: Field errors for incompatible counts.
+  FAQ to add: How are leftover words divided among paragraphs?
+/excel/csv-cleaner  |  first control y=596
+  HTML title: CSV Data Cleaner | PrivaTools
+  Search intent: clean CSV without uploading it.
+  Manual check: Preview table headers and protected export state.
+  FAQ to add: When should I choose protected or original-value CSV?
+/excel/csv-to-json  |  first control y=458
+  HTML title: CSV to JSON | PrivaTools
+  Search intent: convert CSV rows to JSON objects.
+  Manual check: Readable row and column validation messages.
+  FAQ to add: What happens to empty fields, short rows and leading zeros?
+/excel/json-to-csv  |  first control y=460
+  HTML title: JSON to CSV | PrivaTools
+  Search intent: convert JSON arrays to CSV.
+  Manual check: Accessible missing value and export summary.
+  FAQ to add: How are missing properties, nulls and nested values exported?
+/excel/duplicate-rows  |  first control y=466
+  HTML title: CSV Duplicate Row Remover | PrivaTools
+  Search intent: remove exact duplicate CSV rows.
+  Manual check: Status clears with output and stays in workspace.
+  FAQ to add: Which row is kept when multiple rows match exactly?
+/excel/formatter  |  first control y=458
+  HTML title: CSV Formatter | PrivaTools
+  Search intent: change CSV delimiters.
+  Manual check: Labels distinguish input and output separators.
+  FAQ to add: Will changing the delimiter change any cell values?
+/calculators/percentage  |  first control y=626
+  HTML title: Percentage Calculator | PrivaTools
+  Search intent: calculate a percentage or percentage change.
+  Manual check: Undefined result distinguished from empty state.
+  FAQ to add: Why is percentage change from zero undefined?
+/calculators/discount  |  first control y=447
+  HTML title: Discount Calculator | PrivaTools
+  Search intent: calculate a sale price and savings.
+  Manual check: Both amount labels read with their values.
+  FAQ to add: How do you round savings when the discount creates a fractional cent?
+/calculators/age  |  first control y=458
+  HTML title: Age Calculator | PrivaTools
+  Search intent: calculate age between dates.
+  Manual check: Native date interaction and date error association.
+  FAQ to add: How are leap days and month-end birthdays handled?
+/calculators/bmi  |  first control y=477
+  HTML title: BMI Calculator | PrivaTools
+  Search intent: calculate and interpret adult BMI.
+  Manual check: Units, marker text, status, and mobile field order.
+  FAQ to add: How does adult BMI differ from BMI for children and teens?
+/calculators/unit-converter  |  first control y=436
+  HTML title: Unit Converter | PrivaTools
+  Search intent: convert length, mass and temperature.
+  Manual check: Starting and result unit labels and Swap focus.
+  FAQ to add: What happens if a temperature is below absolute zero?
+/developer/url-encoder  |  first control y=512
+  HTML title: URL Encoder / Decoder | PrivaTools
+  Search intent: encode or decode a URL component.
+  Manual check: Malformed input retains draft and clears output.
+  FAQ to add: Why does a plus sign stay a plus sign when decoding a component?
+/developer/base64  |  first control y=512
+  HTML title: Base64 Encoder / Decoder | PrivaTools
+  Search intent: encode or decode UTF-8 Base64.
+  Manual check: Invalid Base64 and invalid UTF-8 distinguished.
+  FAQ to add: Can this tool decode binary data or Base64URL?
+/developer/uuid  |  first control y=455
+  HTML title: UUID Generator | PrivaTools
+  Search intent: generate random UUID v4 values.
+  Manual check: Invalid count and copy status announced.
+  FAQ to add: Which UUID version does this generator use?
+
+CROSS-TOOL DESIGN SYSTEM, CONTENT, AND ACCEPTANCE
+
+Build from existing seams. ToolPageFrame already owns the shell,
+breadcrumb, headings, help, related links, and FAQ. TextToolPage provides
+the text/developer wrapper. PdfToolPage and ImageToolWorkbench already
+own distinct worker and canvas flows. CsvTextWorkbench provides the
+paste-transform-download pattern. Consolidate where the same semantics
+repeat, without moving calculations, file lifecycles, or validation into
+a giant universal wrapper.
+
+  • First shared primitives: labeled measurement fields, unit choices,
+    result/status summary, field error, cancellable loading status, and
+    Copy/Download action with filename and format. Introduce a shared
+    visualization or reference-table wrapper only after the BMI and a
+    second tool demonstrate common needs.
+  • Extend the existing navy, blue and lime tokens across shell and
+    workspaces. Confirm their use in the BMI design review.
+    Give labels, fields, input hints, keyboard focus, and result actions
+    semantic tokens in both themes. Use 44px primary touch targets; that
+    is a product target above WCAG's applicable AA minimum, not itself a
+    conformance requirement. Preserve text scaling and reduced motion.
+  • File workspaces need native and keyboard-operable selection, selected
+    item state, progress or truthful indeterminate status, stale-result
+    invalidation, and a local download. Text/data workspaces need compact
+    sample, input, options, output and explicit copy/export behavior.
+    Calculator result cards need units, rounding, empty/undefined states,
+    and an accessible result summary. Avoid copying the BMI scale to
+    tools where prose or a comparison is more informative.
+  • Acceptance: component fixtures cover default, keyboard focus,
+    disabled, working, success, error, canceled, and stale states in both
+    themes. Use semantic labels and roles; rendered controls must keep
+    working at 320px and 400% equivalent reflow. Verify manual focus and
+    status behavior in at least NVDA or VoiceOver. Use device testing for
+    native input keyboards, downloads, and touch alternatives.
+
+EDUCATION AND SEARCH QUALITY
+
+Local title/description coverage is a strength. Missing canonicals and
+structured data are shared audit facts. Verify the approved production
+host, robots and sitemap there before making an indexing claim. Add
+absolute initial-HTML canonicals in the shared metadata path, stable
+crawlable internal links, and breadcrumbs only to real destinations.
+Structured data should reflect real, visible content; there is no need
+to add markup simply to raise a score. Search Console and rich-result
+eligibility were not verified.
+
+Create one realistic input/output example with each tool, a directly
+useful limit or recovery note, and an intentional related action. Use
+consistent display names, metadata and search aliases in the tool
+registry. At most add help sections that answer a user decision: what goes
+in, how to run it, how to read or save it, what changes, what might fail,
+and what is processed locally. Keep the tool above long SEO copy. Favor
+original comparisons such as Split vs Extract, JPG vs transparent PNG,
+delimiters vs spreadsheet formula safety, and adult vs child BMI scope.
+
+Acceptance: every migrated URL shows one correct H1, title, description,
+approved canonical and crawlable internal links; examples are regression
+fixtures rather than marketing prose; no self-referential related links.
+Test production sitemap and Search Console after launch. Align the PDF
+Split title and description with fixed-length parts, the BMI metadata
+with adult reference scope, URL Encoder with component encoding, and
+UUID Generator with v4. Validate breadcrumbs in schema tooling only if
+the visible hierarchy has real linked destinations. Publish an FAQ when
+it answers a user question. Google retired FAQ rich results in May 2026.
+https://developers.google.com/search/updates#may-2026
+References: https://developers.google.com/search/docs/fundamentals/seo-starter-guide
+https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls
+https://developers.google.com/search/docs/appearance/structured-data/sd-policies
+
+QUALITY, PRIVACY, AND PERFORMANCE GATES
+
+  • Fix the two browser workflow tests that use an embedded localhost
+    origin. Acceptance: run each test using the configured baseURL on
+    two local ports. Both allow same-origin assets and still detect
+    genuinely external requests.
+  • Build correctness tests around boundaries and outputs, not only the
+    presence of a result. For workers, cover cancel, replace, rerun and
+    unavailable states. For binary output, reopen the file with a reader
+    and assert page count/order, pixel size, MIME and actual extension.
+    Exercise spreadsheet-protected versus original export with fixtures.
+  • Capture documented memory and latency by tool family, with small,
+    typical, and maximum accepted inputs. Preserve background workers
+    in text/CSV/PDF. Measure input responsiveness with live text and
+    long lists; use bounded/virtualized output or move work off the main
+    thread only when evidence justifies it. For image decoding, compare
+    low-memory iOS/Android and desktop browsers before increasing caps.
+    Cap preview resolution, revoke object URLs, and keep operation
+    queues from retaining old buffers.
+  • Existing same-source lab evidence is representative only. Previous
+    isolated mobile Lighthouse measured PDF Merge 0.8 s LCP / 240 ms TBT
+    and CSV Cleaner 0.6 s LCP / 310 ms TBT, both with CLS 0, on localhost
+    with simulated mobile throttling. These are load metrics, not chosen
+    task latency, field INP, or per-tool memory. Do not extrapolate.
+    Set family budgets after repeatable tests and require no regressions
+    on the pilot’s initial JS, input latency, layout stability and memory.
+  • Use request interception for file/data/health-state tools. Test that
+    input, output, filenames and health measurements stay out of URLs,
+    requests, logs, or storage. Do not confuse browser-only processing
+    with the website making no requests. Feedback and opt-in visitor
+    counting are separate features; keep their data model independent.
+    Avoid storing settings until there is a useful case. A consented
+    cosmetic preference must be clearable and never include tool input.
+  • QA beyond automation: tool family smoke tests in Chromium/Firefox/
+    WebKit, real iOS Safari and Android Chrome, keyboard-only execution,
+    manual screen-reader evaluation, resized text and zoom, high contrast,
+    reduced motion, slow devices, invalid inputs, and failed copy/download.
+    A failed visual focus or correctness gate blocks the affected rollout.
+
+Sources for reproducible checks in the repository:
+  tests/new-tools.test.mjs, tests/text-tools.test.mjs, tests/pdf.test.mjs,
+  tests/image-tools.test.mjs, tests/csv.test.mjs, tests/e2e/application.spec.ts,
+  tests/e2e/pdf-tools.spec.ts, tests/e2e/performance.spec.ts.
+Temporary evidence:
+  /tmp/privatools-tool-audit/route-evidence.json
+  /tmp/privatools-tool-audit/bmi-390.png
+  /tmp/privatools-tool-audit/bmi-768.png
+  /tmp/privatools-tool-audit/bmi-1440.png
+  /tmp/privatools-tool-audit/unit.log (earlier 53-test log)
+  /tmp/privatools-master-browser-verified/ (cross-engine traces)
+  /tmp/privatools-master-serial/ (serial rerun on the expected origin)
+
+PRIORITIZED ROADMAP AND HIGH-IMPACT QUICK WINS
+
+P1 — Protect results and unblock workflows
+  Guard BMI, percentage and unit-converter output, handle absolute zero
+  and hydration, reconcile discount rounding, and stop lossy JSON
+  transforms and inherited values in JSON to CSV. Match JPG to
+  PDF UI to its one-image capability, reset Cropper on source change, make
+  the image chooser's keyboard focus visible, and regression-test each.
+  Quick wins: single JPEG, crop reset, chooser focus, PDF Split copy,
+  related self-link, duplicate count reset, and finite BMI output.
+  Exit: every reproduced defect has a passing regression across required
+  environments; no fallback presents a wrong result as success.
+
+P2 — Launch the BMI reference pilot after approval
+  Approve adult 20+ scope, the conversion contract, product validation
+  ranges, canonical state, example content, and privacy before coding.
+  Implement finite results, units, validation, result hierarchy and adult
+  reference semantics. Improve mobile action placement and core feedback
+  patterns for other pilot tools after BMI. Align metadata and route intent.
+  Exit: metric and imperial fixtures match, no scope ambiguity, mobile
+  and keyboard tasks pass, theme is consistent, and content is sourced.
+
+P3 — Teach with the smallest useful visualization
+  Add BMI reference scale and table, then selectively add PDF page
+  summaries, image comparisons/crop preview, change navigation for diff,
+  and capped CSV previews. Refine examples and task-based related links.
+  Exit: each chosen visual answers a user question, has a text equivalent,
+  works by keyboard at mobile widths, and stays within measured budgets.
+
+P4 — Add features with demonstrated demand
+  Consider bounded batch image export, PDF download-all, explicit CSV
+  column rules, optional unit precision, and non-sensitive export/presets.
+  Keep any explicit health-result copy action out of v1 if intent or
+  privacy effects are unclear. Require data-preservation tests and
+  predictable cancellation before expanding file or memory limits.
+  Exit: benefit is demonstrated, existing routes and simple workflows stay
+  intact, and new features preserve privacy and accessibility.
+
+APPROVAL GATE
+
+Approve the adult BMI reference implementation first. Leave all website
+code unchanged until the design direction is approved; proceed tool by
+tool thereafter. Before claiming a premium, accessible, or privacy-focused
+release, close the scope, field verification, and production evidence gaps
+listed above.
